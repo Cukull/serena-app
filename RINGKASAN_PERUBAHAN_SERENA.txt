@@ -1,0 +1,207 @@
+Catatan Perjalanan Pembaruan Aplikasi Serena
+7 Desember 2026
+
+Selama beberapa hari terakhir, saya cukup banyak merapikan dan membangun ulang
+berbagai bagian di aplikasi Serena—mulai dari urusan database di belakang layar
+sampai hal-hal kecil di tampilan yang langsung terasa saat aplikasi dipakai.
+Catatan ini saya tulis supaya alur perubahannya enak dibaca ulang dan jelas
+apa saja yang sebenarnya sudah dibenahi.
+
+
+1. Merapikan Fondasi Database & Supabase
+----------------------------------------
+Langkah pertama yang saya kerjakan adalah beres-beres di sisi backend Supabase.
+Sebelumnya masih ada sisa-sisa tabel wellness lama (seperti habits, mood_logs,
+dan sleep_logs) yang sebenarnya sudah tidak dipakai lagi, jadi hak aksesnya di
+migrasi lama saya bersihkan sekalian.
+
+Setelah itu, saya membuat migrasi baru (20261206160000_serena_v2_schema_hardening.sql)
+supaya struktur database benar-benar siap menampung fitur Serena yang sekarang.
+Di sini saya menambahkan enum baru untuk jenis agenda (task_type) dan kanal
+pengumpulan (location_channel), melengkapi kolom di tabel profiles, tasks, dan
+focus_sessions, serta membuat tabel baru user_preferences untuk menyimpan
+pengaturan pribadi tiap pengguna.
+
+Soal keamanan juga ikut diperketat. Seluruh policy RLS saya rapikan memakai
+(select auth.uid()), saya tambahkan trigger otomatis untuk menyinkronkan data
+email dan avatar saat akun diperbarui, trigger evaluasi otomatis untuk 8 badge
+pencapaian, sampai fungsi RPC delete_my_account() supaya penghapusan akun bisa
+berjalan aman. Untuk foto profil, saya siapkan juga bucket Storage bernama
+'avatars' lengkap dengan batas ukuran 5 MB dan aturan akses per folder pengguna.
+Terakhir, file config.toml untuk redirect deep link serta seluruh dokumentasi
+ERD (erd.mmd, DATABASE_SCHEMA.md, DATABASE_ERD.md, dan DATABASE_ERD.dbml) ikut
+saya samakan supaya tidak ada yang ketinggalan.
+
+
+2. Membereskan Struktur Core, Model, Repository, dan Bug Awal
+-------------------------------------------------------------
+Begitu database rapi, saya lanjut merapikan fondasi kode Flutter-nya. Ada cukup
+banyak hal mendasar yang langsung terasa dampaknya:
+- Kredensial Supabase yang sebelumnya masih tertulis langsung di main.dart saya
+  hapus. Sekarang aplikasi membacanya dari .env atau --dart-define, dan kalau
+  konfigurasinya kosong akan muncul layar penjelasan yang rapi, bukan crash.
+- Penyimpanan kata sandi sementara dalam bentuk teks biasa di GetStorage pada
+  AuthController juga saya bersihkan demi keamanan.
+- Seluruh model (Profile, Task, FocusSession, UserGoal) saya lengkapi field
+  barunya sekaligus memastikan konversi waktu dari server selalu masuk ke zona
+  waktu lokal (.toLocal()). Saya juga menambahkan model baru untuk preferensi
+  pengguna, notifikasi, dan pencapaian.
+- Di sisi repository, saya tambahkan antrean sinkronisasi offline di
+  TaskRepository supaya perubahan tugas saat tidak ada internet tetap tersimpan
+  lokal dan baru disinkronkan saat koneksi kembali. Untuk FocusRepository dan
+  ProfileRepository juga saya rapikan caching lokal serta penanganan error-nya.
+
+Selain itu, saya mulai menyiapkan pondasi tampilan bersama: memperbarui latar
+SerenaBackground dengan efek ambient orbs dan kilau lembut, mengganti font judul
+ke Playfair Display, memperbaiki bug ikon suffix pada AppPillField saat mode
+sandi aktif, serta menyiapkan komponen reusable seperti kotak OTP 6 digit
+(AppOtpBoxes), bar kekuatan kata sandi (AppStrengthBar), dan sheet Syarat &
+Privasi.
+
+
+3. Alur Autentikasi & Mengembalikan Tampilan Onboarding
+-------------------------------------------------------
+Di bagian autentikasi, tampilannya saya selaraskan dengan referensi serena-web
+sekaligus membenahi alurnya supaya lebih mulus:
+- Halaman Landing sekarang menandai onboarding_seen saat pengguna menekan Lewati
+  atau menggeser tombol mulai, dan tautan Syarat & Privasi sudah bisa dibuka.
+- Login dan Register sekarang memakai validator terpusat (sandi minimal 8
+  karakter), indikator kekuatan sandi, serta integrasi tombol Google Sign-In.
+- Halaman Verifikasi Email saya rombak jadi alur 6 kotak OTP yang otomatis
+  berpindah fokus dan mendukung tempel (paste) langsung 6 digit, lengkap dengan
+  penghitung waktu kirim ulang dan layar sukses.
+- Alur Lupa Kata Sandi sekarang berjalan dua tahap dengan kode pemulihan 6
+  digit, dan tersambung ke halaman baru Reset Kata Sandi (/reset-password).
+- Khusus untuk halaman Kenalan Dulu (onboarding_page.dart), tampilannya saya
+  kembalikan ke versi awal yang sederhana sesuai kebutuhan—lengkap dengan
+  pertanyaan "Bagaimana perasaanmu sekarang?" dan 5 pilihan emoji mood, sambil
+  tetap menyesuaikan warna border ke AppColors dan pemanggilan completeOnboarding
+  terbaru.
+
+
+4. Beranda 100% Data Nyata & Halaman Notifikasi
+-----------------------------------------------
+Salah satu hal yang paling mengganggu sebelumnya adalah masih banyaknya data
+dummy di halaman Beranda. Semua angka dan contoh tugas palsu itu saya hapus
+total. Sekarang Beranda benar-benar membaca data asli pengguna:
+- Sapaan mengambil nama depan asli, foto profil di header memakai foto unggahan
+  (dengan fallback inisial), dan sekarang sudah ada fitur tarik untuk menyegarkan
+  (pull-to-refresh).
+- Kartu fokus utama (SerenaFocusHeroBanner) tersinkronisasi langsung dengan
+  status timer yang sedang berjalan atau dijeda.
+- Tiga kartu statistik di Beranda sekarang bisa diketuk untuk langsung membuka
+  halaman Statistik dengan metrik yang sesuai.
+- Kalau belum ada tenggat mendesak atau agenda hari ini, aplikasi menampilkan
+  tampilan kosong yang ramah lengkap dengan tombol cepat tambah tugas.
+- Ikon lonceng di header sekarang aktif dan mengarah ke halaman Notifikasi baru
+  (/notifications) dengan titik indikator jumlah pesan belum dibaca.
+
+
+5. Merombak Smart Planner & Pengelolaan Tugas
+---------------------------------------------
+Halaman Jadwal (PlannerPage) juga mendapat pembaruan besar supaya jauh lebih
+enak dipakai sehari-hari:
+- Tampilan awal sekarang langsung terbuka di mode Mingguan, dan untuk pindah ke
+  mode Bulanan atau balik lagi ke Mingguan cukup lewat satu tombol toggle di
+  header—tanpa tombol kembali yang membingungkan.
+- Tersedia tiga tab utama: Lini Masa (yang juga menampilkan bagian terpisah
+  untuk tugas tanpa tenggat), Batas Waktu (dengan tombol cepat Konfirmasi), dan
+  Tugas (dengan aksi tunda atau langsung mulai fokus).
+- Form tambah dan ubah tugas saya satukan lewat TaskFormCard berisi 7 kelompok
+  input, lengkap dengan pemilih tanggal/jam bergaya Serena (SerenaCalendarSheet),
+  dukungan tambah kategori baru, serta perlindungan konfirmasi keluar kalau ada
+  perubahan yang belum disimpan. Bug crash saat membuka tugas bertenggat lampau
+  di halaman edit juga sudah beres.
+- Halaman Detail Tugas sekarang reaktif dengan Obx dan mendukung dua tampilan:
+  Detail Tugas (lengkap dengan hitung mundur sisa waktu dan slider progres)
+  serta Detail Jadwal Kuliah (yang menampilkan jadwal kelas dan tugas terkait).
+- Saya tambahkan juga dua alur baru: halaman Konfirmasi Pengumpulan
+  (/planner/confirm/:id) yang sudah bebas dari error Material ancestor pada
+  ListTile, serta halaman Tunda Tugas (/planner/snooze/:id) dengan pilihan cepat
+  30 menit, 1 jam, jam 16.00, atau waktu kustom.
+
+
+6. Melengkapi Focus Zone, Soundscape, & Laporan Fokus
+-----------------------------------------------------
+Untuk membantu pengguna benar-benar fokus saat belajar, saya menambahkan 4 aset
+suara ambient loop (hujan, hutan, white noise, dan ombak laut) di assets/sounds/
+beserta layanan SoundscapeService (audioplayers) dan FocusShieldService
+(wakelock_plus).
+
+Controller fokus sekarang mengingat sesi aktif di penyimpanan lokal, menghitung
+waktu ulang saat aplikasi kembali dibuka dari background, mendeteksi distraksi
+saat Focus Shield menyala, dan menangani jeda istirahat hingga ringkasan sesi
+selesai. Tampilan timer (FocusTimerView) juga bebas dari tugas dummy—sekarang
+pengguna bisa memilih tugas asli dari daftar mereka, mengatur durasi fokus dan
+istirahat, serta menyalakan suara latar sesuai selera. Riwayat fokus pun saya
+rombak menjadi halaman Laporan Fokus lengkap dengan grafik batang fl_chart.
+
+
+7. Profil, Info Pribadi, Keamanan & Privasi, Statistik, & Pencapaian
+--------------------------------------------------------------------
+Bagian Profil dan seluruh sub-halamannya sekarang sepenuhnya terhubung ke data
+nyata:
+- Halaman Profil menampilkan kartu hero gradien dengan foto/inisial asli,
+  statistik produktivitas, dan perhitungan streak harian nyata lewat utilitas
+  streak_calculator.dart.
+- Halaman Info Pribadi mendukung mode lihat dan edit lengkap (termasuk unggah
+  foto profil dari galeri lewat avatar_picker_helper.dart dan chip minat
+  interaktif).
+- Halaman Keamanan & Privasi menampilkan skor keamanan dinamis, pengaturan
+  biometrik dan verifikasi dua langkah, manajemen sesi perangkat lain, ubah
+  kata sandi, nonaktifkan akun, sampai alur konfirmasi hapus akun dengan mengetik
+  "HAPUS".
+- Halaman Statistik Belajar menyajikan grafik batang fl_chart untuk melihat
+  tugas tersisa, waktu fokus, maupun tugas selesai dalam rentang harian,
+  mingguan, dan bulanan.
+- Halaman Pencapaian & Badge menampilkan progres nyata dan status terbuka atau
+  terkuncinya setiap badge.
+
+
+8. Membenahi Build Android, Audit Warna, RenderFlex, & Konsistensi Feedback
+---------------------------------------------------------------------------
+Menjelang akhir pengerjaan, saya menemukan dan langsung membereskan beberapa
+kendala teknis penting:
+- Build Android sempat gagal karena versi Gradle dan AGP terlalu rendah, serta
+  file .env tidak terbaca saat aplikasi jalan di emulator Android. Masalah ini
+  selesai setelah menaikkan Gradle ke 9.5.0, AGP ke 9.3.1, Kotlin ke 2.4.20,
+  dan mengatur androidResources.ignoreAssetsPattern di build.gradle.kts agar
+  aset .env tidak ikut terhapus saat proses build.
+- Saya juga melakukan audit warna ke seluruh folder serena/lib. Sebanyak 271
+  kode warna yang tadinya tersebar langsung di 43 file—termasuk Colors.white dan
+  Colors.transparent—saya pindahkan semuanya ke app_colors.dart. Sekarang 100%
+  warna di kode bersumber dari AppColors.
+- Untuk mencegah tampilan kepotong di layar HP kecil, saya membuat pengujian
+  khusus (renderflex_audit_test.dart) yang membuka 27 halaman pada ukuran layar
+  360x800 dan 320x640. Semua titik yang sempat memicu RenderFlex overflow di
+  banner fokus, planner, detail tugas, riwayat fokus, timer, edit profil,
+  statistik, login, register, hingga halaman OTP sudah saya rapikan.
+- Sempat muncul juga error "No MaterialLocalizations found" dari RefreshIndicator
+  karena sisa import package:material_ui di home_page.dart dan main.dart yang
+  bentrok dengan GetMaterialApp. Kedua file itu sudah saya kembalikan ke
+  package:flutter/material.dart sehingga tidak ada lagi import material_ui di
+  seluruh serena/lib.
+- Terakhir, semua dialog konfirmasi dan snackbar/toast yang tadinya ditulis
+  berulang dengan gaya berbeda-beda saya satukan ke satu file reusable baru,
+  yaitu app_feedback.dart (AppAlertDialog, showAppConfirmDialog,
+  AppSnackbarCard, dan AppSnackbar). Seluruh AlertDialog mentah, 23 pemanggilan
+  Get.snackbar, dan seluruh showAppToast sekarang tampil seragam dengan ikon
+  serta warna semantik yang konsisten.
+
+
+9. Hasil Pengujian & Catatan Akhir
+----------------------------------
+Sebelum perubahan ini ditutup, saya sudah menjalankan pengecekan menyeluruh:
+- Pemindaian kode memastikan sudah tidak ada lagi Get.snackbar, AlertDialog
+  mentah, SnackBar di luar app_feedback.dart, warna hardcoded di luar
+  app_colors.dart, maupun import package:material_ui.
+- flutter analyze --no-pub berjalan bersih dengan 0 error dan 0 warning.
+- Seluruh 8 suite pengujian otomatis (models_and_validators_test,
+  home_agenda_test, main_shell_test, auth_navigation_test,
+  planner_and_focus_test, profile_design_smoke_test, renderflex_audit_test,
+  dan app_feedback_test) lulus 86 dari 86 test.
+
+Satu catatan kecil sebelum rilis: karena Supabase CLI belum terpasang di mesin
+lokal ini, file migrasi SQL yang ada di serena/supabase/migrations/ tetap perlu
+dijalankan ke project Supabase remote lewat `supabase db push` atau langsung
+melalui SQL Editor di dashboard Supabase.
