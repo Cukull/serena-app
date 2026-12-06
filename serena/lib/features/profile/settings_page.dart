@@ -1,15 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:serena/controllers/auth_controller.dart';
+import 'package:serena/controllers/user_controller.dart';
 import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/core/theme/app_typography.dart';
 import 'package:serena/core/widgets/app_ui.dart';
+import 'package:serena/models/user_preferences.dart';
 
-/// Keamanan & Privasi — mengikuti `referensi/keamanan-privasi.html`.
-///
-/// shortcut: skor keamanan dihitung dari state lokal halaman; sambungkan ke
-/// data akun Supabase (2FA, biometrik, sesi) saat fitur backend tersedia.
+/// Keamanan & Privasi — terhubung ke AuthController & UserController.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -22,19 +25,73 @@ class _SettingsPageState extends State<SettingsPage> {
   final _newPass = TextEditingController();
   final _repeatPass = TextEditingController();
 
-  bool _biometric = true;
+  bool _biometric = false;
   bool _twoFactor = false;
+  Worker? _prefWorker;
 
-  /// 25 kata sandi + 25 email + 20 biometrik + 15 dua langkah + 15 privasi.
-  int get _score =>
-      25 + 25 + (_biometric ? 20 : 0) + (_twoFactor ? 15 : 0) + 15;
+  /// Formula skor keamanan `serena-web`:
+  /// 30 kata sandi + 25 email terverifikasi + 30 biometrik + 15 2FA = 100.
+  int get _score => 30 + 25 + (_biometric ? 30 : 0) + (_twoFactor ? 15 : 0);
+
+  @override
+  void initState() {
+    super.initState();
+    if (Get.isRegistered<UserController>()) {
+      final userCtrl = Get.find<UserController>();
+      final prefs = userCtrl.preferences.value;
+      if (prefs != null) {
+        _biometric = prefs.biometricEnabled;
+        _twoFactor = prefs.twoFactorEnabled;
+      }
+      _prefWorker = ever(userCtrl.preferences, (p) {
+        if (p != null && mounted) {
+          setState(() {
+            _biometric = p.biometricEnabled;
+            _twoFactor = p.twoFactorEnabled;
+          });
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
+    _prefWorker?.dispose();
     _currentPass.dispose();
     _newPass.dispose();
     _repeatPass.dispose();
     super.dispose();
+  }
+
+  Future<void> _persistPrefs({bool? biometric, bool? twoFactor}) async {
+    if (!Get.isRegistered<UserController>()) return;
+    final userCtrl = Get.find<UserController>();
+    final uid = userCtrl.profile?.id ??
+        (Get.isRegistered<AuthController>()
+            ? Get.find<AuthController>().authRepo.currentUserId
+            : null);
+    if (uid == null) return;
+    final current =
+        userCtrl.preferences.value ?? UserPreferences(userId: uid);
+    await userCtrl.updatePreferences(
+      current.copyWith(
+        biometricEnabled: biometric ?? _biometric,
+        twoFactorEnabled: twoFactor ?? _twoFactor,
+      ),
+    );
+  }
+
+  String _passwordSubtitle() {
+    final profile = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>().user.value
+        : null;
+    final updated = profile?.passwordUpdatedAt;
+    if (updated == null) return 'Ketuk untuk memperbarui kata sandi';
+    final diff = DateTime.now().difference(updated);
+    if (diff.inMinutes < 2) return 'Terakhir diubah baru saja';
+    if (diff.inDays < 1) return 'Terakhir diubah hari ini';
+    if (diff.inDays < 30) return 'Terakhir diubah ${diff.inDays} hari lalu';
+    return 'Terakhir diubah ${DateFormat('d MMM yyyy').format(updated)}';
   }
 
   @override
@@ -80,7 +137,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _hero() {
-    final safe = _score >= 75;
+    final safe = _score >= 85;
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 20, 0, 16),
       child: Column(
@@ -90,12 +147,12 @@ class _SettingsPageState extends State<SettingsPage> {
             height: 78,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFDDEBFB),
+              color: AppColors.skyBorderLight,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.white, width: 4),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x404F9BE8),
+                  color: AppColors.secondary25,
                   blurRadius: 18,
                   offset: Offset(0, 6),
                 ),
@@ -109,14 +166,14 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 12),
           Text(
-            safe ? 'Akunmu aman 🔒' : 'Perlu perhatian ⚠️',
+            safe ? 'Akunmu aman 🔒' : 'Akunmu perlu diperkuat ⚠️',
             style: AppTypography.fieldValue.copyWith(fontSize: 19),
           ),
           const SizedBox(height: 4),
           Text(
             safe
                 ? 'Pemeriksaan utama lolos. Datamu tersimpan dengan aman.'
-                : 'Lengkapi pemeriksaan keamanan di bawah ini.',
+                : 'Aktifkan perlindungan tambahan di bawah ini.',
             textAlign: TextAlign.center,
             style: AppTypography.subtitle,
           ),
@@ -131,7 +188,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final checks = <(bool, String, String)>[
       (true, 'Kata sandi kuat', 'Kata sandi lemah'),
       (true, 'Email terverifikasi', 'Email belum terverifikasi'),
-      (_biometric, 'Login biometrik aktif', 'Login biometrik nonaktif'),
+      (_biometric, 'Login biometrik aktif', 'Login biometrik belum aktif'),
       (
         _twoFactor,
         'Verifikasi dua langkah aktif',
@@ -201,7 +258,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       shape: BoxShape.circle,
                       border: Border.all(
                         color:
-                            ok ? AppColors.okPillText : const Color(0xFFE8924F),
+                            ok ? AppColors.okPillText : AppColors.orangeWarm,
                         width: 2,
                       ),
                     ),
@@ -233,19 +290,37 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _accountList() {
+    final hasAuth = Get.isRegistered<AuthController>();
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       child: Column(
         children: [
-          AppCardRow(
-            leading: const AppIconTile(
-              background: AppColors.tileBlue,
-              child: Text('🔑', style: TextStyle(fontSize: 18)),
+          if (hasAuth)
+            Obx(
+              () {
+                // Baca user agar subtitle otomatis diperbarui saat sandi diubah.
+                Get.find<AuthController>().user.value;
+                return AppCardRow(
+                  leading: const AppIconTile(
+                    background: AppColors.tileBlue,
+                    child: Text('🔑', style: TextStyle(fontSize: 18)),
+                  ),
+                  title: 'Ubah kata sandi',
+                  subtitle: _passwordSubtitle(),
+                  onTap: _openPasswordSheet,
+                );
+              },
+            )
+          else
+            AppCardRow(
+              leading: const AppIconTile(
+                background: AppColors.tileBlue,
+                child: Text('🔑', style: TextStyle(fontSize: 18)),
+              ),
+              title: 'Ubah kata sandi',
+              subtitle: _passwordSubtitle(),
+              onTap: _openPasswordSheet,
             ),
-            title: 'Ubah kata sandi',
-            subtitle: 'Terakhir diubah 30 hari lalu',
-            onTap: _openPasswordSheet,
-          ),
           AppCardRow(
             leading: const AppIconTile(
               background: AppColors.tilePeach,
@@ -266,12 +341,16 @@ class _SettingsPageState extends State<SettingsPage> {
             trailing: AppSwitch(
               value: _biometric,
               semanticLabel: 'Login biometrik',
-              onChanged: (value) {
+              onChanged: (value) async {
                 setState(() => _biometric = value);
-                showAppToast(
-                  context,
-                  value ? 'Login biometrik aktif' : 'Login biometrik nonaktif',
-                );
+                await _persistPrefs(biometric: value);
+                if (mounted) {
+                  showAppToast(
+                    context,
+                    value ? 'Login biometrik aktif' : 'Login biometrik nonaktif',
+                    type: value ? AppFeedbackType.success : AppFeedbackType.info,
+                  );
+                }
               },
             ),
           ),
@@ -281,7 +360,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text('📱', style: TextStyle(fontSize: 18)),
             ),
             title: 'Sesi aktif',
-            subtitle: '2 perangkat masuk',
+            subtitle: 'Perangkat ini (${Platform.operatingSystem})',
             showDivider: false,
             onTap: _openSessionsSheet,
           ),
@@ -292,7 +371,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _dangerList() {
     return AppCard(
-      color: const Color(0xFFFFF6F6),
+      color: AppColors.roseSnow,
       border: AppColors.dangerListBorder,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       child: Column(
@@ -306,13 +385,7 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: 'Jeda akunmu untuk sementara',
             titleColor: AppColors.dangerDark,
             trailing: const SizedBox.shrink(),
-            onTap: () => _confirmDanger(
-              title: 'Nonaktifkan akun?',
-              message: 'Akunmu disembunyikan dan notifikasi dihentikan sampai '
-                  'kamu masuk lagi.',
-              action: 'Ya, nonaktifkan',
-              toast: 'Akun dinonaktifkan',
-            ),
+            onTap: _openDeactivateSheet,
           ),
           AppCardRow(
             leading: const AppIconTile(
@@ -324,13 +397,7 @@ class _SettingsPageState extends State<SettingsPage> {
             titleColor: AppColors.dangerDark,
             showDivider: false,
             trailing: const SizedBox.shrink(),
-            onTap: () => _confirmDanger(
-              title: 'Hapus akun?',
-              message: 'Semua tugas, sesi fokus, dan data wellbeingmu akan '
-                  'hilang dan tidak bisa dikembalikan.',
-              action: 'Ya, hapus permanen',
-              toast: 'Permintaan hapus akun dikirim',
-            ),
+            onTap: _openDeleteAccountSheet,
           ),
         ],
       ),
@@ -341,6 +408,7 @@ class _SettingsPageState extends State<SettingsPage> {
     var obscureCurrent = true;
     var obscureNew = true;
     var obscureRepeat = true;
+    var saving = false;
     String? error;
 
     String eyeLabel(bool obscure) => obscure ? 'Lihat' : 'Sembunyi';
@@ -367,10 +435,16 @@ class _SettingsPageState extends State<SettingsPage> {
               label: 'Kata sandi baru',
               controller: _newPass,
               obscure: obscureNew,
-              hint: 'Minimal 8 karakter.',
               suffix: TextButton(
                 onPressed: () => setSheetState(() => obscureNew = !obscureNew),
                 child: Text(eyeLabel(obscureNew)),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Minimal 8 karakter.',
+                style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
               ),
             ),
             AppField(
@@ -378,26 +452,50 @@ class _SettingsPageState extends State<SettingsPage> {
               controller: _repeatPass,
               obscure: obscureRepeat,
               error: error,
-              suffix: TextButton(
-                onPressed: () =>
-                    setSheetState(() => obscureRepeat = !obscureRepeat),
-                child: Text(eyeLabel(obscureRepeat)),
-              ),
             ),
             AppFilledButton(
-              label: 'Perbarui kata sandi',
-              onTap: () {
-                final message = _validatePasswords();
-                if (message != null) {
-                  setSheetState(() => error = message);
-                  return;
-                }
-                _currentPass.clear();
-                _newPass.clear();
-                _repeatPass.clear();
-                Navigator.of(sheetContext).pop();
-                showAppToast(context, 'Kata sandi diperbarui ✓');
-              },
+              label: saving ? 'Memperbarui...' : 'Perbarui kata sandi',
+              onTap: saving
+                  ? null
+                  : () async {
+                      final message = _validatePasswords();
+                      if (message != null) {
+                        setSheetState(() => error = message);
+                        return;
+                      }
+                      setSheetState(() {
+                        saving = true;
+                        error = null;
+                      });
+                      var ok = true;
+                      if (Get.isRegistered<AuthController>()) {
+                        final auth = Get.find<AuthController>();
+                        ok = await auth.updatePassword(_newPass.text);
+                        if (ok && Get.isRegistered<UserController>()) {
+                          await Get.find<UserController>().refreshProfile();
+                        } else if (!ok) {
+                          setSheetState(() {
+                            saving = false;
+                            error = auth.errorMessage.value ??
+                                'Gagal memperbarui kata sandi.';
+                          });
+                          return;
+                        }
+                      }
+                      _currentPass.clear();
+                      _newPass.clear();
+                      _repeatPass.clear();
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                      if (mounted && ok) {
+                        showAppToast(
+                          context,
+                          'Kata sandi diperbarui ✓',
+                          type: AppFeedbackType.success,
+                        );
+                      }
+                    },
             ),
             const SizedBox(height: 10),
             AppFilledButton(
@@ -417,6 +515,9 @@ class _SettingsPageState extends State<SettingsPage> {
     }
     if (_newPass.text.length < 8) {
       return 'Kata sandi baru minimal 8 karakter.';
+    }
+    if (_newPass.text == _currentPass.text) {
+      return 'Kata sandi baru harus berbeda dari yang lama.';
     }
     if (_repeatPass.text != _newPass.text) {
       return 'Ulangi kata sandi belum sama.';
@@ -449,15 +550,21 @@ class _SettingsPageState extends State<SettingsPage> {
                 AppSwitch(
                   value: _twoFactor,
                   semanticLabel: 'Verifikasi dua langkah',
-                  onChanged: (value) {
+                  onChanged: (value) async {
                     setSheetState(() {});
                     setState(() => _twoFactor = value);
-                    showAppToast(
-                      context,
-                      value
-                          ? 'Verifikasi dua langkah aktif'
-                          : 'Verifikasi dua langkah nonaktif',
-                    );
+                    await _persistPrefs(twoFactor: value);
+                    if (mounted) {
+                      showAppToast(
+                        context,
+                        value
+                            ? 'Verifikasi dua langkah aktif'
+                            : 'Verifikasi dua langkah nonaktif',
+                        type: value
+                            ? AppFeedbackType.success
+                            : AppFeedbackType.info,
+                      );
+                    }
                   },
                 ),
               ],
@@ -475,20 +582,60 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _openSessionsSheet() {
+    final osLabel = switch (Platform.operatingSystem) {
+      'android' => 'Perangkat Android',
+      'ios' => 'Perangkat iOS',
+      'windows' => 'Desktop Windows',
+      _ => Platform.operatingSystem,
+    };
+
     showAppSheet(
       context,
       title: 'Sesi aktif',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'Perangkat yang sedang masuk ke akunmu. Keluarkan perangkat yang tidak kamu kenali.',
+            style: AppTypography.lead,
+          ),
+          const SizedBox(height: 8),
           _device(
-            'Pixel 8',
-            'Bandung, Indonesia · Perangkat ini',
+            osLabel,
+            'Sesi aktif saat ini · Perangkat ini',
             current: true,
           ),
           const Divider(height: 1),
-          _device('Chrome · Windows', 'Jakarta, Indonesia · 2 hari lalu'),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+          AppFilledButton(
+            label: 'Keluar dari perangkat lain',
+            style: AppButtonStyle.danger,
+            onTap: () async {
+              if (Get.isRegistered<AuthController>()) {
+                try {
+                  await Get.find<AuthController>().authRepo.signOutOthers();
+                } on Object catch (e) {
+                  if (mounted) {
+                    showAppToast(
+                      context,
+                      'Gagal: $e',
+                      type: AppFeedbackType.error,
+                    );
+                  }
+                  return;
+                }
+              }
+              if (mounted) {
+                Navigator.of(context).pop();
+                showAppToast(
+                  context,
+                  'Sesi perangkat lain diakhiri ✓',
+                  type: AppFeedbackType.success,
+                );
+              }
+            },
+          ),
+          const SizedBox(height: 10),
           AppFilledButton(
             label: 'Tutup',
             style: AppButtonStyle.ghost,
@@ -504,13 +651,15 @@ class _SettingsPageState extends State<SettingsPage> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          const AppIconTile(
-            background: AppColors.tileViolet,
-            child: Icon(
-              LucideIcons.smartphone,
-              size: 18,
-              color: AppColors.primary,
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.primaryTint,
+              borderRadius: BorderRadius.circular(13),
             ),
+            child: const Text('📱', style: TextStyle(fontSize: 20)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -529,14 +678,14 @@ class _SettingsPageState extends State<SettingsPage> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.okPill,
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.tealTint,
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 'Ini',
                 style: AppTypography.chipLabel.copyWith(
                   fontSize: 12,
-                  color: AppColors.okPillText,
+                  color: AppColors.accent,
                 ),
               ),
             ),
@@ -545,37 +694,193 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  void _confirmDanger({
-    required String title,
-    required String message,
-    required String action,
-    required String toast,
-  }) {
-    showAppSheet(
-      context,
-      title: title,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(message, style: AppTypography.lead),
-          const SizedBox(height: 18),
-          AppFilledButton(
-            label: action,
-            style: AppButtonStyle.danger,
-            onTap: () {
-              Navigator.of(context).pop();
-              showAppToast(context, toast);
-            },
+  void _openDeactivateSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderCool,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Nonaktifkan akun?',
+                textAlign: TextAlign.center,
+                style: AppTypography.h3.copyWith(fontSize: 20),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Akunmu dijeda sementara. Kamu bisa mengaktifkannya lagi kapan saja dengan masuk kembali.',
+                textAlign: TextAlign.center,
+                style: AppTypography.lead,
+              ),
+              const SizedBox(height: 18),
+              AppFilledButton(
+                label: 'Ya, nonaktifkan',
+                style: AppButtonStyle.danger,
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  if (Get.isRegistered<AuthController>()) {
+                    final auth = Get.find<AuthController>();
+                    try {
+                      await auth.authRepo.deactivateAccount();
+                      await auth.logout();
+                    } on Object catch (e) {
+                      if (mounted) {
+                        showAppToast(
+                          context,
+                          'Gagal menonaktifkan akun: $e',
+                          type: AppFeedbackType.error,
+                        );
+                      }
+                    }
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              AppFilledButton(
+                label: 'Batal',
+                style: AppButtonStyle.ghost,
+                onTap: () => Navigator.of(sheetContext).pop(),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          AppFilledButton(
-            label: 'Tetap di sini',
-            style: AppButtonStyle.ghost,
-            onTap: () => Navigator.of(context).pop(),
-          ),
-        ],
+        ),
       ),
     );
+  }
+
+  void _openDeleteAccountSheet() {
+    final confirmCtrl = TextEditingController();
+    var busy = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: StatefulBuilder(
+              builder: (_, setSheetState) {
+                final canDelete =
+                    confirmCtrl.text.trim().toUpperCase() == 'HAPUS' && !busy;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.borderCool,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Hapus akun permanen?',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.h3.copyWith(fontSize: 20),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Semua jadwal, tugas, dan catatan fokusmu akan dihapus '
+                      'dan tidak bisa dikembalikan.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.lead,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Ketik HAPUS untuk melanjutkan',
+                      style: AppTypography.label.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: confirmCtrl,
+                      onChanged: (_) => setSheetState(() {}),
+                      decoration: const InputDecoration(hintText: 'HAPUS'),
+                    ),
+                    const SizedBox(height: 18),
+                    Opacity(
+                      opacity: canDelete ? 1 : 0.45,
+                      child: AppFilledButton(
+                        label: busy ? 'Menghapus...' : 'Hapus akun saya',
+                        style: AppButtonStyle.danger,
+                        onTap: !canDelete
+                            ? null
+                            : () async {
+                                setSheetState(() => busy = true);
+                                if (Get.isRegistered<AuthController>()) {
+                                  final auth = Get.find<AuthController>();
+                                  try {
+                                    await auth.authRepo.deleteAccount();
+                                    if (sheetContext.mounted) {
+                                      Navigator.of(sheetContext).pop();
+                                    }
+                                    await auth.logout();
+                                    return;
+                                  } on Object catch (e) {
+                                    setSheetState(() => busy = false);
+                                    if (mounted) {
+                                      showAppToast(
+                                        context,
+                                        'Gagal menghapus akun: $e',
+                                        type: AppFeedbackType.error,
+                                      );
+                                    }
+                                    return;
+                                  }
+                                }
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    AppFilledButton(
+                      label: 'Batal',
+                      style: AppButtonStyle.ghost,
+                      onTap: () => Navigator.of(sheetContext).pop(),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    ).whenComplete(confirmCtrl.dispose);
   }
 }
 
