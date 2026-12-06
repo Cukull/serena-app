@@ -1,0 +1,128 @@
+erDiagram
+    auth_users ||--|| profiles : "1:1 akun"
+    auth_users ||--|| user_preferences : "1:1 preferensi"
+    auth_users ||--o{ user_goals : "punya"
+    auth_users ||--o{ task_categories : "punya"
+    auth_users ||--o{ tasks : "punya"
+    auth_users ||--o{ focus_sessions : "punya"
+    auth_users ||--o{ notifications : "punya"
+    auth_users ||--o{ user_achievements : "punya"
+    task_categories ||--o{ tasks : "mengelompokkan"
+    tasks ||--o{ focus_sessions : "ditautkan"
+    achievements ||--o{ user_achievements : "diberikan"
+
+    auth_users {
+        uuid id PK
+    }
+    profiles {
+        uuid id PK
+        text email
+        text full_name
+        text avatar_url
+        text phone
+        date date_of_birth
+        text university
+        text major
+        text nim
+        text_arr interests
+        boolean onboarding_completed
+        boolean is_active
+        timestamptz deactivated_at
+        timestamptz password_updated_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    user_preferences {
+        uuid user_id PK,FK
+        boolean biometric_enabled
+        boolean two_factor_enabled
+        boolean task_reminder_enabled
+        boolean focus_break_reminder_enabled
+        int default_focus_minutes
+        int default_break_minutes
+        text default_soundscape
+        boolean focus_shield_default
+        timestamptz updated_at
+    }
+    user_goals {
+        uuid id PK
+        uuid user_id FK
+        text title
+        text description
+        date target_date
+        boolean is_completed
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    task_categories {
+        uuid id PK
+        uuid user_id FK
+        text name
+        text color
+        text icon
+        timestamptz created_at
+    }
+    tasks {
+        uuid id PK
+        uuid user_id FK
+        uuid category_id FK
+        text title
+        text description
+        task_type task_type
+        text course_name
+        text lecturer
+        location_channel location_channel
+        text location_detail
+        timestamptz scheduled_start
+        timestamptz scheduled_end
+        timestamptz deadline
+        task_priority priority
+        task_status status
+        int progress
+        timestamptz reminder_at
+        timestamptz snoozed_until
+        timestamptz submitted_at
+        timestamptz completed_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    focus_sessions {
+        uuid id PK
+        uuid user_id FK
+        uuid task_id FK
+        focus_mode mode
+        int planned_minutes
+        int actual_minutes
+        int break_minutes
+        text soundscape
+        boolean focus_shield_enabled
+        timestamptz started_at
+        timestamptz ended_at
+        focus_status status
+        text note
+    }
+    notifications {
+        uuid id PK
+        uuid user_id FK
+        notification_type type
+        text title
+        text body
+        timestamptz scheduled_for
+        boolean is_read
+        uuid related_id
+        timestamptz created_at
+    }
+    achievements {
+        uuid id PK
+        text code UK
+        text title
+        text description
+        text icon
+        jsonb criteria
+    }
+    user_achievements {
+        uuid user_id PK,FK
+        uuid achievement_id PK,FK
+        int progress
+        timestamptz unlocked_at
+    }

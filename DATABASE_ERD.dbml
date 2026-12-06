@@ -1,0 +1,178 @@
+// Serena – DBML untuk dbdiagram.io (v2 Hardened Schema)
+
+Enum task_priority {
+  low
+  medium
+  high
+  urgent
+}
+
+Enum task_status {
+  pending
+  in_progress
+  completed
+  cancelled
+}
+
+Enum task_type {
+  lecture
+  task
+  exam
+  project
+  other
+}
+
+Enum location_channel {
+  room
+  lms
+  email
+  other
+}
+
+Enum focus_mode {
+  pomodoro
+  deep_focus
+  exam_mode
+}
+
+Enum focus_status {
+  active
+  paused
+  completed
+  cancelled
+}
+
+Enum notification_type {
+  task
+  deadline
+  focus_break
+}
+
+Table auth.users {
+  id uuid [pk]
+}
+
+Table profiles {
+  id uuid [pk, ref: - auth.users.id]
+  email text
+  full_name text
+  avatar_url text
+  phone text
+  date_of_birth date
+  university text
+  major text
+  nim text
+  interests "text[]" [not null, default: `'{}'`]
+  onboarding_completed boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  deactivated_at timestamptz
+  password_updated_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table user_preferences {
+  user_id uuid [pk, ref: - auth.users.id]
+  biometric_enabled boolean [not null, default: false]
+  two_factor_enabled boolean [not null, default: false]
+  task_reminder_enabled boolean [not null, default: true]
+  focus_break_reminder_enabled boolean [not null, default: true]
+  default_focus_minutes int [not null, default: 25]
+  default_break_minutes int [not null, default: 5]
+  default_soundscape text
+  focus_shield_default boolean [not null, default: false]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table user_goals {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > auth.users.id]
+  title text [not null]
+  description text
+  target_date date
+  is_completed boolean [not null, default: false]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table task_categories {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > auth.users.id]
+  name text [not null]
+  color text
+  icon text
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table tasks {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > auth.users.id]
+  category_id uuid [ref: > task_categories.id]
+  title text [not null]
+  description text
+  task_type task_type [not null, default: 'task']
+  course_name text
+  lecturer text
+  location_channel location_channel
+  location_detail text
+  scheduled_start timestamptz
+  scheduled_end timestamptz
+  deadline timestamptz
+  priority task_priority [not null, default: 'medium']
+  status task_status [not null, default: 'pending']
+  progress int [not null, default: 0]
+  reminder_at timestamptz
+  snoozed_until timestamptz
+  submitted_at timestamptz
+  completed_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table focus_sessions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > auth.users.id]
+  task_id uuid [ref: > tasks.id]
+  mode focus_mode [not null, default: 'pomodoro']
+  planned_minutes int [not null]
+  actual_minutes int
+  break_minutes int [not null, default: 5]
+  soundscape text
+  focus_shield_enabled boolean [not null, default: false]
+  started_at timestamptz [not null, default: `now()`]
+  ended_at timestamptz
+  status focus_status [not null, default: 'active']
+  note text
+}
+
+Table notifications {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > auth.users.id]
+  type notification_type [not null]
+  title text [not null]
+  body text
+  scheduled_for timestamptz
+  is_read boolean [not null, default: false]
+  related_id uuid
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table achievements {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code text [not null, unique]
+  title text [not null]
+  description text
+  icon text
+  criteria jsonb [not null, default: '{}']
+}
+
+Table user_achievements {
+  user_id uuid [not null, ref: > auth.users.id]
+  achievement_id uuid [not null, ref: > achievements.id]
+  progress int [not null, default: 0]
+  unlocked_at timestamptz
+
+  indexes {
+    (user_id, achievement_id) [pk]
+  }
+}
