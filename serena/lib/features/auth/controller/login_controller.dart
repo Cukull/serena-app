@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import 'package:serena/app/app_routes.dart';
 import 'package:serena/controllers/auth_controller.dart';
+import 'package:serena/core/widgets/app_feedback.dart';
 
 class LoginController extends GetxController {
   final emailC = TextEditingController();
@@ -33,7 +34,7 @@ class LoginController extends GetxController {
       await auth.login(email: emailC.text.trim(), password: passC.text);
       final err = auth.errorMessage.value;
       if (err != null && err.isNotEmpty) {
-        Get.snackbar('Login gagal', err);
+        AppSnackbar.error(err, title: 'Login gagal');
       }
     } finally {
       isLoading.value = false;
@@ -41,7 +42,10 @@ class LoginController extends GetxController {
   }
 
   Future<void> signInWithGoogle() async {
-    Get.snackbar('Belum tersedia', 'Login dengan Google belum diaktifkan.');
+    AppSnackbar.info(
+      'Login dengan Google belum diaktifkan.',
+      title: 'Belum tersedia',
+    );
   }
 
   void goToSignUp() => Get.toNamed<void>(Routes.register);

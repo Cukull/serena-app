@@ -4,13 +4,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:serena/app/app_assets.dart';
+import 'package:serena/app/app_routes.dart';
+import 'package:serena/controllers/auth_controller.dart';
 import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/core/theme/app_typography.dart';
+import 'package:serena/core/validators/validators.dart';
 import 'package:serena/core/widgets/app_auth_brand.dart';
 import 'package:serena/core/widgets/app_fill_button.dart';
-import 'package:serena/core/widgets/app_gradient_background.dart';
 import 'package:serena/core/widgets/app_pill_field.dart';
-import 'package:serena/features/auth/controller/login_controller.dart';
+import 'package:serena/core/widgets/app_ui.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -21,8 +23,60 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _emailC;
+  late final TextEditingController _passC;
 
-  LoginController get controller => Get.find<LoginController>();
+  bool _autoValidate = false;
+
+  AuthController get _auth => Get.find<AuthController>();
+
+  @override
+  void initState() {
+    super.initState();
+    _emailC = TextEditingController();
+    _passC = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _emailC.dispose();
+    _passC.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_auth.isLoading.value) return;
+    setState(() => _autoValidate = true);
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _auth.login(email: _emailC.text.trim(), password: _passC.text);
+    final err = _auth.errorMessage.value;
+    if (err != null && err.isNotEmpty) {
+      AppSnackbar.error(err, title: 'Login gagal', context: context);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_auth.isLoading.value) return;
+    await _auth.signInWithGoogle();
+    final err = _auth.errorMessage.value;
+    if (err != null && err.isNotEmpty) {
+      AppSnackbar.error(
+        err,
+        title: 'Login Google',
+        context: mounted ? context : null,
+      );
+    }
+  }
+
+  void _goToSignUp() {
+    Get.toNamed<void>(Routes.register);
+  }
+
+  void _goToForgotPassword() {
+    Get.toNamed<void>(Routes.forgotPassword);
+  }
 
   static const _divider = Expanded(
     child: Divider(color: AppColors.divider),
@@ -39,160 +93,204 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AppGradientBackground(
-        gradient: AppColors.webPageBg,
+      body: SerenaBackground(
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-            child: Obx(
-              () => Form(
-                key: _formKey,
-                autovalidateMode: controller.autoValidate.value
-                    ? AutovalidateMode.onUserInteraction
-                    : AutovalidateMode.disabled,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AuthBrandHeader(onTap: () => Get.back<void>()),
-                    const SizedBox(height: 6),
-                    Center(
-                      child: SvgPicture.asset(
-                        AppAssets.loginHammock,
-                        height: 132,
-                      )
-                          .animate(onPlay: (c) => c.repeat(reverse: true))
-                          .rotate(
-                            begin: -0.012,
-                            end: 0.012,
-                            duration: 2200.ms,
-                            curve: Curves.easeInOut,
-                          )
-                          .moveY(
-                            begin: 0,
-                            end: -3,
-                            duration: 2200.ms,
-                            curve: Curves.easeInOut,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Selamat Datang Kembali',
-                      style: AppTypography.serif(26),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Atur jadwal kuliah, kelola tugas, '
-                      'dan raih fokus terbaikmu.',
-                      style: AppTypography.body.copyWith(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.webSlate,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                  ),
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 20,
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    AppPillField(
-                      controller: controller.emailC,
-                      hint: 'nama@student.edu',
-                      validator: (v) => controller.validateEmail(v ?? ''),
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
-                    ),
-                    const SizedBox(height: 13),
-                    AppPillField(
-                      controller: controller.passC,
-                      hint: 'Kata sandi',
-                      icon: LucideIcons.lock,
-                      obscure: true,
-                      validator: (v) => controller.validatePassword(v ?? ''),
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) => controller.submit(_formKey),
-                    ),
-                    const SizedBox(height: 13),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: controller.goToForgotPassword,
-                        child: Text(
-                          'Lupa Kata Sandi?',
-                          style: AppTypography.body.copyWith(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 13),
-                    AppFillButton(
-                      label: 'Masuk',
-                      onPressed: () => controller.submit(_formKey),
-                      isLoading: controller.isLoading.value,
-                      leading: const Icon(
-                        LucideIcons.arrowRight,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _divider,
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'atau lanjutkan dengan',
-                            style: AppTypography.caption.copyWith(
-                              color: AppColors.textFaint,
+                      child: Form(
+                        key: _formKey,
+                        autovalidateMode: _autoValidate
+                            ? AutovalidateMode.onUserInteraction
+                            : AutovalidateMode.disabled,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AuthBrandHeader(
+                              showTagline: true,
+                              onTap: () {
+                                if (Navigator.of(context).canPop()) {
+                                  Get.back<void>();
+                                } else {
+                                  Get.offNamed<void>(Routes.landing);
+                                }
+                              },
                             ),
-                          ),
+                            const SizedBox(height: 14),
+                            Center(
+                              child: SvgPicture.asset(
+                                AppAssets.loginHammock,
+                                height: 142,
+                              )
+                                  .animate(
+                                    onPlay: (c) => c.repeat(reverse: true),
+                                  )
+                                  .rotate(
+                                    begin: -0.012,
+                                    end: 0.012,
+                                    duration: 2200.ms,
+                                    curve: Curves.easeInOut,
+                                  )
+                                  .moveY(
+                                    begin: 0,
+                                    end: -3,
+                                    duration: 2200.ms,
+                                    curve: Curves.easeInOut,
+                                  ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Selamat Datang Kembali',
+                              style: AppTypography.serif(26),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Atur jadwal kuliah, kelola tugas, '
+                              'dan raih fokus terbaikmu.',
+                              style: AppTypography.body.copyWith(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.webSlate,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            AppPillField(
+                              controller: _emailC,
+                              hint: 'nama@student.edu',
+                              validator: AppValidators.email,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.email],
+                            ),
+                            const SizedBox(height: 14),
+                            AppPillField(
+                              controller: _passC,
+                              hint: '••••••••',
+                              icon: LucideIcons.lock,
+                              obscure: true,
+                              validator: AppValidators.loginPassword,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [AutofillHints.password],
+                              onSubmitted: (_) => _submit(),
+                            ),
+                            const SizedBox(height: 10),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: GestureDetector(
+                                onTap: _goToForgotPassword,
+                                behavior: HitTestBehavior.opaque,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    'Lupa Kata Sandi?',
+                                    style: AppTypography.body.copyWith(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.heroBlue,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Obx(
+                              () => AppFillButton(
+                                label: 'Masuk',
+                                onPressed: _submit,
+                                isLoading: _auth.isLoading.value,
+                                leading: const Icon(
+                                  LucideIcons.arrowRight,
+                                  size: 18,
+                                  color: AppColors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                _divider,
+                                Flexible(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
+                                    child: Text(
+                                      'atau lanjutkan dengan',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.caption.copyWith(
+                                        color: AppColors.textFaint,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                _divider,
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            AppFillButton(
+                              label: 'Lanjutkan dengan Google',
+                              variant: AppFillVariant.outline,
+                              onPressed: _signInWithGoogle,
+                              leading: SvgPicture.string(
+                                _googleLogoSvg,
+                                width: 20,
+                                height: 20,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  'Belum punya akun? ',
+                                  style: AppTypography.body.copyWith(
+                                    fontSize: 13,
+                                    color: AppColors.webSlate,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: _goToSignUp,
+                                  child: Text(
+                                    'Buat Akun Baru',
+                                    style: AppTypography.body.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.heroBlue,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: AppColors.heroBlue,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+                            const _SocialProof(),
+                          ],
                         ),
-                        _divider,
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    AppFillButton(
-                      label: 'Lanjutkan dengan Google',
-                      variant: AppFillVariant.outline,
-                      onPressed: controller.signInWithGoogle,
-                      leading: SvgPicture.string(
-                        _googleLogoSvg,
-                        width: 20,
-                        height: 20,
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          'Belum punya akun? ',
-                          style: AppTypography.body.copyWith(
-                            fontSize: 13,
-                            color: AppColors.webSlate,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: controller.goToSignUp,
-                          child: Text(
-                            'Buat Akun Baru',
-                            style: AppTypography.body.copyWith(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const _SocialProof(),
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -204,10 +302,10 @@ class _SocialProof extends StatelessWidget {
   const _SocialProof();
 
   static const _people = [
-    ('S', Color(0xFFDBEAFE), Color(0xFF2563EB)),
-    ('A', Color(0xFFEDE9FE), Color(0xFF7C3AED)),
-    ('R', Color(0xFFD1FAE5), Color(0xFF059669)),
-    ('M', Color(0xFFFEF3C7), Color(0xFFB45309)),
+    ('S', AppColors.warning, AppColors.white),
+    ('A', AppColors.violet500, AppColors.white),
+    ('R', AppColors.emerald, AppColors.white),
+    ('M', AppColors.pink500, AppColors.white),
   ];
 
   @override
@@ -216,7 +314,7 @@ class _SocialProof extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         SizedBox(
-          width: 70,
+          width: 72,
           height: 24,
           child: Stack(
             children: [
@@ -224,19 +322,20 @@ class _SocialProof extends StatelessWidget {
                 Positioned(
                   left: i * 16,
                   child: Container(
-                    width: 24,
-                    height: 24,
+                    width: 22,
+                    height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: _people[i].$2,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      border: Border.all(color: AppColors.white, width: 2),
                     ),
                     child: Text(
                       _people[i].$1,
                       style: AppTypography.avatarInitial.copyWith(
                         color: _people[i].$3,
                         fontSize: 9,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
