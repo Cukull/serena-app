@@ -70,3 +70,72 @@ class AppPasswordStrength extends StatelessWidget {
     );
   }
 }
+
+/// Bar kekuatan kata sandi bergaya `serena-web` (4 segmen + label bahasa Indonesia).
+class AppStrengthBar extends StatelessWidget {
+  const AppStrengthBar({required this.password, super.key});
+
+  final String password;
+
+  static const _labels = [
+    '',
+    'Kekuatan kata sandi lemah — minimal 8 karakter',
+    'Kekuatan kata sandi cukup — tambahkan angka',
+    'Kekuatan kata sandi baik — coba tambahkan simbol',
+    'Kekuatan kata sandi kuat',
+  ];
+  static const _segmentColors = [
+    AppColors.sky400,
+    AppColors.emeraldLight,
+    AppColors.emerald,
+    AppColors.emerald,
+  ];
+  static const _inactiveColor = AppColors.webFieldBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final level = AppPasswordStrength.score(password);
+    final labelColor = level == 1
+        ? AppColors.sky600
+        : AppColors.emerald;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: List.generate(4, (i) {
+              return Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: 4,
+                  margin: EdgeInsets.only(right: i == 3 ? 0 : 5),
+                  decoration: BoxDecoration(
+                    color: i < level ? _segmentColors[i] : _inactiveColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        if (level > 0) ...[
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              _labels[level],
+              style: AppTypography.caption.copyWith(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: labelColor,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

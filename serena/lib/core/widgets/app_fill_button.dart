@@ -36,7 +36,7 @@ class AppFillButton extends StatelessWidget {
           borderRadius: _radius,
           boxShadow: [
             BoxShadow(
-              color: Color(0x598B6CF0),
+              color: AppColors.purple35,
               blurRadius: 24,
               offset: Offset(0, 10),
             ),
@@ -47,7 +47,7 @@ class AppFillButton extends StatelessWidget {
           borderRadius: _radius,
           boxShadow: [
             BoxShadow(
-              color: Color(0x5910B981),
+              color: AppColors.emerald35,
               blurRadius: 24,
               offset: Offset(0, 10),
             ),
@@ -59,7 +59,7 @@ class AppFillButton extends StatelessWidget {
           border: Border.all(color: AppColors.webFieldBorder, width: 1.5),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x0A1E293B),
+              color: AppColors.shadowSlate04,
               blurRadius: 8,
               offset: Offset(0, 2),
             ),
@@ -73,7 +73,7 @@ class AppFillButton extends StatelessWidget {
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
             ),
           )
         : Row(
@@ -88,7 +88,7 @@ class AppFillButton extends StatelessWidget {
                   style: AppTypography.button.copyWith(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
-                    color: outline ? const Color(0xFF1E293B) : Colors.white,
+                    color: outline ? AppColors.slate800 : AppColors.white,
                   ),
                 ),
               ),
