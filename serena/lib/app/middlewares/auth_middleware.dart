@@ -16,9 +16,11 @@ class AuthMiddleware extends GetMiddleware {
         route == Routes.login ||
         route == Routes.register ||
         route == Routes.forgotPassword ||
+        route == Routes.resetPassword ||
         route == Routes.verify;
 
     if (auth.isLoggedIn.value) {
+      if (route == Routes.resetPassword) return null;
       if (!auth.onboardingDone.value && route != Routes.onboarding) {
         return const RouteSettings(name: Routes.onboarding);
       }
