@@ -71,36 +71,36 @@ class AppShadows {
 
   /// Shadow surface glass utama.
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x1A63C7F7), blurRadius: 32, offset: Offset(0, 8)),
-    BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: AppColors.cyan10, blurRadius: 32, offset: Offset(0, 8)),
+    BoxShadow(color: AppColors.shadowBlack06, blurRadius: 8, offset: Offset(0, 2)),
   ];
 
   /// Shadow ringan untuk input dan kontrol sekunder.
   static const List<BoxShadow> input = [
-    BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, 2)),
+    BoxShadow(color: AppColors.shadowBlack06, blurRadius: 12, offset: Offset(0, 2)),
   ];
 
   /// Shadow untuk tombol utama.
   static const List<BoxShadow> buttonPrimary = [
-    BoxShadow(color: Color(0x6163C7F7), blurRadius: 28, offset: Offset(0, 10)),
-    BoxShadow(color: Color(0x388B7CF8), blurRadius: 12, offset: Offset(0, 4)),
+    BoxShadow(color: AppColors.cyan38, blurRadius: 28, offset: Offset(0, 10)),
+    BoxShadow(color: AppColors.violet22, blurRadius: 12, offset: Offset(0, 4)),
   ];
 
   /// Shadow khusus tombol onboarding.
   static const List<BoxShadow> buttonContinue = [
-    BoxShadow(color: Color(0x5963C7F7), blurRadius: 24, offset: Offset(0, 8)),
-    BoxShadow(color: Color(0x338B7CF8), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: AppColors.cyan35, blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: AppColors.violet20, blurRadius: 8, offset: Offset(0, 2)),
   ];
 
   /// Shadow untuk tombol dengan gradient sukses.
   static const List<BoxShadow> buttonSuccess = [
-    BoxShadow(color: Color(0x527ED957), blurRadius: 28, offset: Offset(0, 10)),
-    BoxShadow(color: Color(0x3363C7F7), blurRadius: 12, offset: Offset(0, 4)),
+    BoxShadow(color: AppColors.limeGreen32, blurRadius: 28, offset: Offset(0, 10)),
+    BoxShadow(color: AppColors.cyan20, blurRadius: 12, offset: Offset(0, 4)),
   ];
 
   /// Shadow untuk badge yang mengambang di atas konten.
   static const List<BoxShadow> badge = [
-    BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4)),
+    BoxShadow(color: AppColors.shadowBlack08, blurRadius: 16, offset: Offset(0, 4)),
   ];
 
   /// Menghasilkan shadow pilihan aktif sesuai warna aksen.
@@ -113,7 +113,7 @@ class AppShadows {
 
   /// Shadow untuk wadah logo.
   static const List<BoxShadow> logo = [
-    BoxShadow(color: Color(0x2E63C7F7), blurRadius: 20, offset: Offset(0, 6)),
+    BoxShadow(color: AppColors.cyan18, blurRadius: 20, offset: Offset(0, 6)),
   ];
 }
 

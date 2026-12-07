@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/core/theme/app_typography.dart';
+import 'package:serena/core/widgets/app_feedback.dart';
+
+export 'package:serena/core/widgets/app_feedback.dart';
 
 /// Komponen permukaan bersama untuk layar bergaya `design.md`:
 /// latar gradien, kartu putih, baris kartu, tile ikon, switch, sheet.
@@ -13,24 +16,71 @@ class SerenaBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppColors.gradientBackground),
+      decoration: const BoxDecoration(gradient: AppColors.pageBgGradient),
       child: Stack(
         fit: StackFit.expand,
         children: [
           const _Blob(
-            color: AppColors.blobViolet,
-            alignment: Alignment(1.2, -1.2),
+            color: AppColors.primaryCyan,
+            alignment: Alignment(1.15, -1.1),
             size: 240,
-            opacity: 0.75,
+            opacity: 0.45,
           ),
           const _Blob(
-            color: AppColors.blobCyan,
-            alignment: Alignment(-2, 0.38),
-            size: 220,
-            opacity: 0.6,
+            color: AppColors.limeGreen,
+            alignment: Alignment(0.9, -0.55),
+            size: 160,
+            opacity: 0.25,
           ),
+          const _Blob(
+            color: AppColors.primaryViolet,
+            alignment: Alignment(-1.25, 0.1),
+            size: 230,
+            opacity: 0.45,
+          ),
+          const _Blob(
+            color: AppColors.limeGreen,
+            alignment: Alignment(-0.85, 0.72),
+            size: 180,
+            opacity: 0.22,
+          ),
+          const _Blob(
+            color: AppColors.primaryViolet,
+            alignment: Alignment(1.05, 1.05),
+            size: 220,
+            opacity: 0.35,
+          ),
+          const _SparkleDot(alignment: Alignment(-0.78, -0.72), size: 6),
+          const _SparkleDot(alignment: Alignment(0.72, -0.42), size: 5),
+          const _SparkleDot(alignment: Alignment(-0.62, 0.25), size: 4),
+          const _SparkleDot(alignment: Alignment(0.8, 0.48), size: 6),
+          const _SparkleDot(alignment: Alignment(-0.2, 0.85), size: 5),
           child,
         ],
+      ),
+    );
+  }
+}
+
+class _SparkleDot extends StatelessWidget {
+  const _SparkleDot({required this.alignment, required this.size});
+
+  final Alignment alignment;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: alignment,
+      child: IgnorePointer(
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AppColors.white.withValues(alpha: 0.6),
+            shape: BoxShape.circle,
+          ),
+        ),
       ),
     );
   }
@@ -106,14 +156,14 @@ class AppCircleButton extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: const [
             BoxShadow(
-              color: Color(0x143C4682),
+              color: AppColors.cardShadow,
               blurRadius: 8,
               offset: Offset(0, 2),
             ),
           ],
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -154,7 +204,7 @@ class AppCard extends StatelessWidget {
         border: border == null ? null : Border.all(color: border!),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x123C4682),
+            color: AppColors.shadowIndigo07,
             blurRadius: 14,
             offset: Offset(0, 4),
           ),
@@ -332,7 +382,7 @@ class AppSwitch extends StatelessWidget {
           width: 52,
           height: 32,
           decoration: BoxDecoration(
-            color: value ? AppColors.primary : const Color(0xFFCDD2E4),
+            color: value ? AppColors.primary : AppColors.borderPeriwinkle,
             borderRadius: BorderRadius.circular(16),
           ),
           child: AnimatedAlign(
@@ -347,7 +397,7 @@ class AppSwitch extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0x33000000),
+                    color: AppColors.black20,
                     blurRadius: 4,
                     offset: Offset(0, 2),
                   ),
@@ -382,7 +432,7 @@ class AppFilledButton extends StatelessWidget {
           borderRadius: BorderRadius.all(Radius.circular(18)),
           boxShadow: [
             BoxShadow(
-              color: Color(0x4D7C6BF0),
+              color: AppColors.primary30,
               blurRadius: 16,
               offset: Offset(0, 8),
             ),
@@ -397,7 +447,7 @@ class AppFilledButton extends StatelessWidget {
           borderRadius: BorderRadius.all(Radius.circular(18)),
           boxShadow: [
             BoxShadow(
-              color: Color(0x4DE5646B),
+              color: AppColors.danger30,
               blurRadius: 16,
               offset: Offset(0, 8),
             ),
@@ -408,7 +458,7 @@ class AppFilledButton extends StatelessWidget {
     return SizedBox(
       height: 52,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: Ink(
           decoration: decoration,
           child: InkWell(
@@ -509,7 +559,7 @@ Future<void> showAppSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.white,
-    barrierColor: const Color(0x731B2340),
+    barrierColor: AppColors.ink45,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
     ),
@@ -563,16 +613,19 @@ Future<void> showAppSheet(
   );
 }
 
-/// Toast gelap ringkas (pengganti toast di referensi HTML).
-void showAppToast(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(milliseconds: 2200),
-      ),
-    );
+/// Toast / snackbar ringkas bergaya Serena.
+void showAppToast(
+  BuildContext context,
+  String message, {
+  AppFeedbackType type = AppFeedbackType.info,
+  String? title,
+}) {
+  AppSnackbar.show(
+    context: context,
+    title: title,
+    message: message,
+    type: type,
+  );
 }
 
 /// Field berlabel untuk form inline dan sheet.

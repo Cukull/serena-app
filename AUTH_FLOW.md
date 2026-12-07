@@ -25,7 +25,7 @@ App start
 
 /login ──(belum punya akun)──> /register ──> /verify ──> /login
 /login ──(lupa password)─────> /forgot-password ──(link email)──> /login
-/login ──(sukses + onboarding false)──> /onboarding ──(simpan goal + initial mood)──> /main
+/login ──(sukses + onboarding false)──> /onboarding ──(simpan goal)──> /main
 ```
 
 ## 3. Detail per Screen
@@ -40,7 +40,11 @@ Proses:
 
 ### 3.2 `/verify` — Verification Code
 Supabase default memakai **email link** (bukan kode 6 digit). Dua opsi:
-- **Opsi A (disarankan MVP):** instruksikan user klik link di email → session terbentuk → redirect sesuai §2.
+- **Opsi A (dipakai):** link email → Supabase verifikasi → redirect ke deep link `io.supabase.serena://login-callback` / `serena://login-callback` → app terbuka, `supabase_flutter` menukar sesi, `AuthController` mendeteksi `signedIn` → onboarding/main.
+  - Redirect URL `io.supabase.serena://login-callback` dan `serena://login-callback` terdaftar di Supabase → Authentication → URL Configuration.
+  - Android: intent-filter di `AndroidManifest.xml`; iOS: `CFBundleURLTypes` di `Info.plist`.
+  - `signUp` mengirim `emailRedirectTo: 'io.supabase.serena://login-callback'`.
+  - Fallback: jika user kembali ke app manual dan klik "Saya sudah verifikasi", app otomatis login menggunakan kredensial pendaftaran yang tersimpan di sesi sementara.
 - **Opsi B:** aktifkan OTP 6-digit di Supabase Auth → input kode di screen ini → `verifyOTP`.
 Tim pilih A dulu kecuali board mewajibkan kode.
 
@@ -54,8 +58,7 @@ Input email → `resetPasswordFor(email, redirectTo: <deep-link>)` → toast "li
 Reset password finalisasi di browser/webview, lalu user login ulang di app.
 
 ### 3.5 `/onboarding`
-Langkah: (1) user goal → insert `user_goals`, (2) wellness goal → insert `user_goals` kedua atau kolom di profiles (pilih: tabel `user_goals`, bedakan via kolom `kind` bila perlu — tambah hanya jika disetujui),
-(3) initial mood → insert 1 baris `mood_logs`.
+Langkah: user goal → insert `user_goals`.
 Tombol Selesai → `profiles.onboarding_completed = true` → `/main`.
 Onboarding bisa di-skip? **Tidak untuk MVP** — flag harus true agar Home punya data awal. Tombol Lewati hanya bila tim setuju (tambah backlog).
 

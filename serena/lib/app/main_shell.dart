@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -9,11 +11,10 @@ import 'package:serena/features/focus/focus_page.dart';
 import 'package:serena/features/home/home_page.dart';
 import 'package:serena/features/planner/planner_page.dart';
 import 'package:serena/features/profile/profile_page.dart';
-import 'package:serena/features/wellness/wellness_page.dart';
 
 /// Shell bottom-tab. Tab diganti via MainController (IndexedStack),
 /// bukan route terpisah — state tiap tab terjaga.
-/// Navigasi mengikuti `design.md`: pill putih mengambang, item aktif gradien.
+/// Navigasi mengikuti `serena-web/components/bottom-nav`.
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
 
@@ -21,13 +22,14 @@ class MainShell extends StatelessWidget {
     (LucideIcons.home, 'Beranda'),
     (LucideIcons.calendarDays, 'Jadwal'),
     (LucideIcons.timer, 'Fokus'),
-    (LucideIcons.heartPulse, 'Kesehatan'),
-    (LucideIcons.user, 'Profil'),
+    (LucideIcons.user, 'Akun'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<MainController>();
+    final controller = Get.isRegistered<MainController>()
+        ? Get.find<MainController>()
+        : Get.put(MainController(), permanent: true);
     return Obx(
       () => Scaffold(
         extendBody: true,
@@ -37,38 +39,64 @@ class MainShell extends StatelessWidget {
             HomePage(),
             PlannerPage(),
             FocusPage(),
-            WellnessPage(),
             ProfilePage(),
           ],
         ),
         bottomNavigationBar: SafeArea(
           top: false,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x243C4682),
-                  blurRadius: 28,
-                  offset: Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                for (var i = 0; i < _tabs.length; i++)
-                  Expanded(
-                    child: _NavItem(
-                      icon: _tabs[i].$1,
-                      label: _tabs[i].$2,
-                      active: controller.tabIndex.value == i,
-                      onTap: () => controller.switchTab(i),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 350),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(34),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.rgbaSlateIndigo06,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                      BoxShadow(
+                        color: AppColors.rgbaSlateIndigo16,
+                        blurRadius: 32,
+                        offset: Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(34),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(34),
+                          border: Border.all(color: AppColors.white),
+                        ),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < _tabs.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 4),
+                              Expanded(
+                                child: _NavItem(
+                                  icon: _tabs[i].$1,
+                                  label: _tabs[i].$2,
+                                  active: controller.tabIndex.value == i,
+                                  onTap: () => controller.switchTab(i),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-              ],
+                ),
+              ),
             ),
           ),
         ),
@@ -92,46 +120,56 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const inactiveColor = AppColors.slateSoft;
     return Semantics(
       selected: active,
       button: true,
       label: label,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(26),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          height: 62,
           decoration: BoxDecoration(
-            gradient: active ? AppColors.primaryGradient : null,
-            borderRadius: BorderRadius.circular(20),
+            gradient: active
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.primaryBlue, AppColors.primaryPurple],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(26),
             boxShadow: active
                 ? const [
                     BoxShadow(
-                      color: Color(0x597C6BF0),
-                      blurRadius: 16,
-                      offset: Offset(0, 8),
+                      color: AppColors.rgbaPrimary38,
+                      blurRadius: 20,
+                      offset: Offset(0, 10),
                     ),
                   ]
                 : null,
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 22,
-                color: active ? AppColors.white : AppColors.textMuted,
+              Transform.translate(
+                offset: active ? const Offset(0, -1) : Offset.zero,
+                child: Icon(
+                  icon,
+                  size: 22,
+                  color: active ? AppColors.white : inactiveColor,
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.badgeLabel.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: active ? AppColors.white : AppColors.textMuted,
+                  fontSize: 11.5,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                  color: active ? AppColors.white : inactiveColor,
                 ),
               ),
             ],

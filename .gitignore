@@ -34,5 +34,13 @@ florea/
 CAPSTONE PROJECT UI_UX FLOREA/
 CAPSTONE PROJECT UI_UX SERENA/
 
-# OS
+# Catatan kerja lokal & dokumen lama — tidak ikut repo GitHub
+RINGKASAN_PERUBAHAN_SERENA.txt
+RENCANA_PENGERJAAN_SERENA.md
+FLOREA_TECH_STACK_RINGKAS.md
+FLOREA_TECH_STACK.md
+
+# OS & Office temps
 Thumbs.db
+~$*
+*.tmp
