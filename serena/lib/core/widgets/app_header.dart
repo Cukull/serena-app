@@ -4,13 +4,14 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:serena/app/app_assets.dart';
+import 'package:serena/app/app_routes.dart';
 import 'package:serena/controllers/auth_controller.dart';
 import 'package:serena/controllers/main_controller.dart';
+import 'package:serena/controllers/notification_controller.dart';
 import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/core/theme/app_typography.dart';
 
-/// App-wide header: logo Serena + notif bell (gradient badge dot) + avatar initials.
-/// Matches serena-web/pages/home/index.html app-header component.
+/// App-wide header: logo Serena + notif bell (interactive) + avatar.
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({super.key});
 
@@ -25,36 +26,27 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          // Brand section: icon + wordmark
           _LogoIcon(),
           const SizedBox(width: 10),
           _Wordmark(),
           const Spacer(),
-          // Notification bell with badge dot
-          _NotifBell(),
-          const SizedBox(width: 10),
-          // Avatar initials
+          const _NotifBell(),
+          const SizedBox(width: 12),
           Obx(() {
-            final name = auth.user.value?.displayName ?? 'U';
-            final initials = _initials(name);
+            final profile = auth.user.value;
+            final initials = profile?.initials ?? 'U';
+            final avatarUrl = profile?.avatarUrl;
             return GestureDetector(
               onTap: () => MainController.to.goTab(3),
-              child: _AvatarBadge(initials: initials),
+              child: _AvatarBadge(
+                initials: initials,
+                avatarUrl: avatarUrl,
+              ),
             );
           }),
         ],
       ),
     );
-  }
-
-  String _initials(String name) {
-    final clean = name.trim();
-    if (clean.isEmpty) return 'U';
-    final parts = clean.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return parts.first[0].toUpperCase();
   }
 }
 
@@ -62,21 +54,17 @@ class _LogoIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 42,
-      height: 42,
-      padding: const EdgeInsets.all(7),
+      width: 44,
+      height: 44,
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0x3863C7F7), Color(0x388B7CF8)],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x6163C7F7)),
+        color: AppColors.white.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.white.withValues(alpha: 0.85)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x2463C7F7),
-            blurRadius: 14,
+            color: AppColors.rgbaRoyalShadow08,
+            blurRadius: 12,
             offset: Offset(0, 4),
           ),
         ],
@@ -94,89 +82,121 @@ class _Wordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       AppAssets.wordmark,
-      height: 22,
+      height: 24,
       fit: BoxFit.contain,
     );
   }
 }
 
 class _NotifBell extends StatelessWidget {
+  const _NotifBell();
+
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: AppColors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x143C4682),
-                blurRadius: 8,
-                offset: Offset(0, 2),
+    final hasNotifCtrl = Get.isRegistered<NotificationController>();
+    return Semantics(
+      button: true,
+      label: 'Notifikasi',
+      child: Material(
+        color: AppColors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => Get.toNamed<void>(Routes.notifications),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.rgbaRoyalShadow08,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  LucideIcons.bell,
+                  size: 20,
+                  color: AppColors.textPrimary,
+                ),
               ),
+              if (hasNotifCtrl)
+                Obx(() {
+                  final unread =
+                      Get.find<NotificationController>().unreadCount;
+                  if (unread <= 0) return const SizedBox.shrink();
+                  return Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.white, width: 2),
+                      ),
+                    ),
+                  );
+                }),
             ],
           ),
-          child: const Icon(
-            LucideIcons.bell,
-            size: 20,
-            color: AppColors.textPrimary,
-          ),
         ),
-        // Gradient badge dot
-        Positioned(
-          right: 2,
-          top: 2,
-          child: Container(
-            width: 10,
-            height: 10,
-            decoration: const BoxDecoration(
-              gradient: AppColors.webPrimary,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(color: Color(0x447C6BF0), blurRadius: 4),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
 class _AvatarBadge extends StatelessWidget {
-  const _AvatarBadge({required this.initials});
+  const _AvatarBadge({required this.initials, this.avatarUrl});
+
   final String initials;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
+    final hasPhoto = avatarUrl != null && avatarUrl!.trim().isNotEmpty;
     return Container(
-      width: 36,
-      height: 36,
+      width: 40,
+      height: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: AppColors.avatarGradient,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.avatarPeach, AppColors.avatarPink],
+        ),
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.white, width: 2),
-        boxShadow: [
+        image: hasPhoto
+            ? DecorationImage(
+                image: NetworkImage(avatarUrl!),
+                fit: BoxFit.cover,
+              )
+            : null,
+        boxShadow: const [
           BoxShadow(
-            color: AppColors.primary.withAlpha(50),
+            color: AppColors.rgbaAvatarPink25,
             blurRadius: 8,
-            offset: const Offset(0, 2),
+            offset: Offset(0, 2),
           ),
         ],
       ),
-      child: Text(
-        initials,
-        style: AppTypography.avatarInitial.copyWith(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: AppColors.white,
-        ),
-      ),
+      child: hasPhoto
+          ? null
+          : Text(
+              initials,
+              style: AppTypography.avatarInitial.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white,
+              ),
+            ),
     );
   }
 }

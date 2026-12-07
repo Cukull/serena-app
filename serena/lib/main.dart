@@ -3,11 +3,12 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:intl/date_symbol_data_local.dart';
-
 import 'package:serena/app/app.dart';
 import 'package:serena/app/app_routes.dart';
 import 'package:serena/controllers/auth_controller.dart';
+import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/services/supabase_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,24 +21,37 @@ Future<void> main() async {
     debugPrint('dotenv.load() error: $e');
   }
 
-  const defaultUrl = 'https://gkotywekltthwyobxuqj.supabase.co';
-  const defaultKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdrb3R5d2VrbHR0aHd5b2J4dXFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5MjQ0MjgsImV4cCI6MjEwODUwMDQyOH0.icQ5QsE9ReLtY3ZVhn0Qfy3WTeuY0vW5oB9LC9_ogEY';
+  final url = _readEnv(
+    'SUPABASE_URL',
+    const String.fromEnvironment('SUPABASE_URL'),
+  );
+  final anonKey = _readEnv(
+    'SUPABASE_ANON_KEY',
+    const String.fromEnvironment('SUPABASE_ANON_KEY'),
+  );
 
-  // Onboarding penuh hanya pada buka pertama kali; setelah itu langsung login.
+  if (url.isEmpty || anonKey.isEmpty) {
+    runApp(const _MissingConfigApp());
+    return;
+  }
+
   final store = GetStorage();
   final seenOnboarding = store.read<bool>('onboarding_seen') ?? false;
-  if (!seenOnboarding) await store.write('onboarding_seen', true);
 
-  final url = (dotenv.env['SUPABASE_URL']?.isNotEmpty ?? false)
-      ? dotenv.env['SUPABASE_URL']!
-      : defaultUrl;
-  final anonKey = (dotenv.env['SUPABASE_ANON_KEY']?.isNotEmpty ?? false)
-      ? dotenv.env['SUPABASE_ANON_KEY']!
-      : defaultKey;
   await initSupabase(url: url, anonKey: anonKey);
 
-  final session = Supa.client.auth.currentSession;
+  var session = Supa.client.auth.currentSession;
+  if (session != null) {
+    try {
+      await Supa.client.auth.getUser();
+    } on AuthException {
+      await Supa.client.auth.signOut();
+      session = null;
+    } on Object {
+      // Abaikan kegagalan jaringan saat validasi sesi lokal.
+    }
+  }
+
   final String initialRoute;
   if (session == null) {
     initialRoute = seenOnboarding ? Routes.login : Routes.landing;
@@ -50,39 +64,47 @@ Future<void> main() async {
 
   ErrorWidget.builder = (FlutterErrorDetails details) {
     debugPrint('FLUTTER_ERROR_CAUGHT: ${details.exception}');
+    final isLoggedIn = Get.isRegistered<AuthController>() &&
+        Get.find<AuthController>().isLoggedIn.value;
     return Material(
-      color: const Color(0xFFF8FAFC),
+      color: AppColors.slate50,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.info_outline_rounded, size: 48, color: Color(0xFF6366F1)),
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 48,
+                color: AppColors.indigo500,
+              ),
               const SizedBox(height: 12),
               const Text(
                 'Terjadi kendala tampilan',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E293B),
+                  color: AppColors.slate800,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 '${details.exception}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12, color: AppColors.webSlate),
                 textAlign: TextAlign.center,
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => Get.offAllNamed<void>(Routes.main),
+                onPressed: () => Get.offAllNamed<void>(
+                  isLoggedIn ? Routes.main : Routes.login,
+                ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6366F1),
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.indigo500,
+                  foregroundColor: AppColors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -97,6 +119,12 @@ Future<void> main() async {
   };
 
   runApp(SerenaApp(initialRoute: initialRoute));
+}
+
+String _readEnv(String key, String defineFallback) {
+  final val = dotenv.isInitialized ? dotenv.env[key]?.trim() : null;
+  if (val != null && val.isNotEmpty) return val;
+  return defineFallback.trim();
 }
 
 Future<bool> _isOnboarded(String userId) async {
@@ -116,5 +144,55 @@ Future<bool> _isOnboarded(String userId) async {
     return val;
   } on Object {
     return false;
+  }
+}
+
+class _MissingConfigApp extends StatelessWidget {
+  const _MissingConfigApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return const GetMaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: AppColors.creamPageTop,
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.settings_suggest_rounded,
+                  size: 56,
+                  color: AppColors.primary,
+                ),
+                SizedBox(height: 16),
+                Text(
+                  'Konfigurasi Lingkungan Belum Lengkap',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Pastikan SUPABASE_URL dan SUPABASE_ANON_KEY tersedia di '
+                  'file .env atau --dart-define sebelum menjalankan aplikasi.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.textMuted,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -174,3 +174,4 @@ insert into achievements (code, title, description) values
   ('focus_3','Fokus 3x','Selesaikan 3 focus session'),
   ('task_10','Produktif!','Selesaikan 10 task')
 on conflict (code) do nothing;
+

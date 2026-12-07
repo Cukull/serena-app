@@ -44,9 +44,11 @@ class DeadlineCard extends StatelessWidget {
     }
 
     final isUrgent = daysLeft != null && daysLeft <= 2;
+    final channelLabel =
+        task.locationChannel?.label ?? task.taskType.label;
     final badges = <({String label, bool isUrgent})>[
       (label: task.priority.label, isUrgent: isUrgent),
-      (label: 'LMS', isUrgent: false),
+      (label: channelLabel, isUrgent: false),
     ];
 
     return DeadlineCard(
@@ -74,15 +76,15 @@ class DeadlineCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFF5F5), Color(0xFFFFF0F1)],
+            colors: [AppColors.roseSurfaceSoft, AppColors.roseSurfaceTint],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF6CFD2)),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.dangerBorder),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x1FDE5050),
+              color: AppColors.rgbaDanger12,
               blurRadius: 18,
               offset: Offset(0, 6),
             ),
@@ -101,13 +103,13 @@ class DeadlineCard extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.3,
-                    color: Color(0xFFE5757C),
+                    color: AppColors.coralSoft,
                   ),
                 ),
                 const Icon(
                   LucideIcons.alarmClock,
                   size: 20,
-                  color: Color(0xFFE5646B),
+                  color: AppColors.danger,
                 ),
               ],
             ),
@@ -155,7 +157,7 @@ class DeadlineCard extends StatelessWidget {
                         child: Container(
                           height: 7,
                           width: double.infinity,
-                          color: const Color(0xFFF1DFE1),
+                          color: AppColors.roseBorderSoft,
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
                             widthFactor: progress.clamp(0.05, 1.0),
@@ -163,8 +165,8 @@ class DeadlineCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFFFF8A93),
-                                    Color(0xFFE5646B),
+                                    AppColors.coralLight,
+                                    AppColors.danger,
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(4),
@@ -188,8 +190,8 @@ class DeadlineCard extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: b.isUrgent
-                                    ? const Color(0xFFFFE4E6)
-                                    : const Color(0xFFE0F2FE),
+                                    ? AppColors.roseBorder
+                                    : AppColors.infoBg,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -198,8 +200,8 @@ class DeadlineCard extends StatelessWidget {
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
                                   color: b.isUrgent
-                                      ? const Color(0xFFE5646B)
-                                      : const Color(0xFF0284C7),
+                                      ? AppColors.dangerDark
+                                      : AppColors.secondaryDark,
                                 ),
                               ),
                             ),

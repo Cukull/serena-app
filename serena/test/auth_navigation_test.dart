@@ -152,6 +152,10 @@ void main() {
     expect(find.text('Kenalan Dulu'), findsOneWidget);
     expect(find.text('Selamat datang di Serena! 🌿'), findsOneWidget);
     expect(find.text('Apa tujuan utamamu?'), findsOneWidget);
+    expect(find.text('Bagaimana perasaanmu sekarang?'), findsOneWidget);
+    for (final emoji in const ['😞', '😕', '😐', '🙂', '😄']) {
+      expect(find.text(emoji), findsOneWidget);
+    }
     expect(find.text('Selesai'), findsOneWidget);
 
     final goalField = find.byType(TextFormField).first;
@@ -163,5 +167,8 @@ void main() {
     await tester.tap(finishBtn);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
+
+    expect(auth.onboardingDone.value, isTrue);
+    expect(find.text('Main Dashboard'), findsOneWidget);
   });
 }

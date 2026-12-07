@@ -10,13 +10,17 @@ import 'package:serena/features/auth/landing_page.dart';
 import 'package:serena/features/auth/login_page.dart';
 import 'package:serena/features/auth/onboarding_page.dart';
 import 'package:serena/features/auth/register_page.dart';
+import 'package:serena/features/auth/reset_password_page.dart';
 import 'package:serena/features/auth/verify_page.dart';
 import 'package:serena/features/focus/deep_focus_page.dart';
 import 'package:serena/features/focus/exam_mode_page.dart';
 import 'package:serena/features/focus/focus_history_page.dart';
 import 'package:serena/features/focus/pomodoro_page.dart';
+import 'package:serena/features/notifications/notifications_page.dart';
+import 'package:serena/features/planner/confirm_submission_page.dart';
 import 'package:serena/features/planner/create_task_page.dart';
 import 'package:serena/features/planner/edit_task_page.dart';
+import 'package:serena/features/planner/snooze_task_page.dart';
 import 'package:serena/features/planner/task_detail_page.dart';
 import 'package:serena/features/profile/achievements_page.dart';
 import 'package:serena/features/profile/edit_profile_page.dart';
@@ -46,6 +50,10 @@ abstract class AppPages {
       name: Routes.forgotPassword,
       page: () => const ForgotPasswordPage(),
     ),
+    GetPage(
+      name: Routes.resetPassword,
+      page: () => const ResetPasswordPage(),
+    ),
     GetPage(name: Routes.verify, page: () => const VerifyPage()),
     GetPage(
       name: Routes.onboarding,
@@ -61,6 +69,11 @@ abstract class AppPages {
       transitionDuration: const Duration(milliseconds: 400),
     ),
     GetPage(
+      name: Routes.notifications,
+      page: () => const NotificationsPage(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
       name: Routes.plannerCreate,
       page: () => const CreateTaskPage(),
       middlewares: [AuthMiddleware()],
@@ -73,6 +86,16 @@ abstract class AppPages {
     GetPage(
       name: Routes.plannerEdit,
       page: () => const EditTaskPage(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: Routes.plannerConfirm,
+      page: () => const ConfirmSubmissionPage(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: Routes.plannerSnooze,
+      page: () => const SnoozeTaskPage(),
       middlewares: [AuthMiddleware()],
     ),
     GetPage(

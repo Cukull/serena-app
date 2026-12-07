@@ -3,10 +3,14 @@ import 'package:get/get.dart';
 import 'package:serena/app/bindings/main_binding.dart';
 import 'package:serena/app/main_shell.dart';
 import 'package:serena/controllers/auth_controller.dart';
+import 'package:serena/models/app_notification.dart';
+import 'package:serena/models/focus_session.dart';
 import 'package:serena/models/profile.dart';
 import 'package:serena/models/task.dart';
+import 'package:serena/models/user_preferences.dart';
 import 'package:serena/repositories/auth_repository.dart';
 import 'package:serena/repositories/focus_repository.dart';
+import 'package:serena/repositories/notification_repository.dart';
 import 'package:serena/repositories/profile_repository.dart';
 import 'package:serena/repositories/task_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -28,6 +32,10 @@ class _FakeProfileRepo extends ProfileRepository {
         fullName: 'Test User',
         onboardingCompleted: true,
       );
+
+  @override
+  Future<UserPreferences> fetchPreferences(String userId) async =>
+      UserPreferences(userId: userId);
 }
 
 class _FakeTaskRepo extends TaskRepository {
@@ -40,17 +48,37 @@ class _FakeTaskRepo extends TaskRepository {
 }
 
 class _FakeFocusRepo extends FocusRepository {
-  Future<List<dynamic>> fetchRecentSessions(String userId) async => [];
+  @override
+  List<FocusSession> getLocalSessions(String userId) => [];
+
+  @override
+  Future<List<FocusSession>> fetchSessions(
+    String userId, {
+    int? limit = 30,
+    DateTime? from,
+    DateTime? to,
+  }) async =>
+      [];
+}
+
+class _FakeNotificationRepo extends NotificationRepository {
+  @override
+  Future<List<AppNotification>> fetchNotifications(String userId) async => [];
 }
 
 void main() {
   tearDown(Get.reset);
 
-  testWidgets('MainShell renders all tabs with MainBinding without exception', (tester) async {
+  testWidgets('MainShell renders all tabs with MainBinding without exception',
+      (tester) async {
     Get.lazyPut<AuthRepository>(() => _FakeAuthRepo(), fenix: true);
     Get.lazyPut<ProfileRepository>(() => _FakeProfileRepo(), fenix: true);
     Get.lazyPut<TaskRepository>(() => _FakeTaskRepo(), fenix: true);
     Get.lazyPut<FocusRepository>(() => _FakeFocusRepo(), fenix: true);
+    Get.lazyPut<NotificationRepository>(
+      () => _FakeNotificationRepo(),
+      fenix: true,
+    );
 
     final authCtrl = AuthController(
       authRepo: Get.find(),

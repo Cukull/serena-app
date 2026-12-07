@@ -8,6 +8,7 @@ class UserGoal {
     this.targetDate,
     this.isCompleted = false,
   });
+
   factory UserGoal.fromJson(Map<String, dynamic> json) => UserGoal(
         id: json['id'] as String,
         userId: json['user_id'] as String,
@@ -15,7 +16,7 @@ class UserGoal {
         description: json['description'] as String?,
         targetDate: json['target_date'] == null
             ? null
-            : DateTime.parse(json['target_date'] as String),
+            : DateTime.tryParse(json['target_date'] as String),
         isCompleted: json['is_completed'] as bool? ?? false,
       );
 
@@ -26,12 +27,33 @@ class UserGoal {
   final DateTime? targetDate;
   final bool isCompleted;
 
+  UserGoal copyWith({
+    String? id,
+    String? userId,
+    String? title,
+    String? description,
+    DateTime? targetDate,
+    bool? isCompleted,
+  }) =>
+      UserGoal(
+        id: id ?? this.id,
+        userId: userId ?? this.userId,
+        title: title ?? this.title,
+        description: description ?? this.description,
+        targetDate: targetDate ?? this.targetDate,
+        isCompleted: isCompleted ?? this.isCompleted,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'user_id': userId,
         'title': title,
         'description': description,
-        'target_date': targetDate?.toIso8601String(),
+        'target_date': targetDate == null
+            ? null
+            : '${targetDate!.year.toString().padLeft(4, '0')}-'
+                '${targetDate!.month.toString().padLeft(2, '0')}-'
+                '${targetDate!.day.toString().padLeft(2, '0')}',
         'is_completed': isCompleted,
       };
 }

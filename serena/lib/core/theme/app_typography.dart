@@ -49,10 +49,10 @@ class AppTypography {
   static TextStyle get h3 => h1.copyWith(fontSize: 23, letterSpacing: -0.46);
 
   /// Judul halaman turunan (Info Pribadi, Keamanan & Privasi).
-  static TextStyle get pageTitle => GoogleFonts.dmSerifDisplay(
+  static TextStyle get pageTitle => GoogleFonts.playfairDisplay(
         fontSize: 27,
-        fontWeight: FontWeight.w400,
-        height: 1.1,
+        fontWeight: FontWeight.w800,
+        height: 1.15,
         color: AppColors.textPrimary,
       );
 
@@ -99,7 +99,7 @@ class AppTypography {
   static TextStyle get fieldValue => _jakarta(15, FontWeight.w700);
   static TextStyle get chipLabel => _jakarta(13, FontWeight.w600);
   static TextStyle get toast =>
-      _jakarta(14, FontWeight.w600, color: Colors.white);
+      _jakarta(14, FontWeight.w600, color: AppColors.white);
 
   static TextStyle get optionTitle => _jakarta(12.5, FontWeight.w600);
   static TextStyle get optionLabel => _jakarta(

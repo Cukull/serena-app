@@ -6,28 +6,28 @@ import 'package:serena/core/theme/app_typography.dart';
 class AppTheme {
   AppTheme._();
 
-  static const Color error = Color(0xFFEF4444);
-  static const Color errorTint = Color(0x1AEF4444);
+  static const Color error = AppColors.red500;
+  static const Color errorTint = AppColors.red10;
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
     ).copyWith(
       primary: AppColors.primary,
-      onPrimary: Colors.white,
+      onPrimary: AppColors.white,
       primaryContainer: AppColors.primaryTint,
       onPrimaryContainer: AppColors.primaryDark,
       secondary: AppColors.secondary,
-      onSecondary: Colors.white,
+      onSecondary: AppColors.white,
       secondaryContainer: AppColors.secondaryTint,
       onSecondaryContainer: AppColors.secondaryDark,
       tertiary: AppColors.accent,
-      onTertiary: Colors.white,
+      onTertiary: AppColors.white,
       tertiaryContainer: AppColors.accentTint,
       onTertiaryContainer: AppColors.accentDark,
       error: error,
-      onError: Colors.white,
-      surface: Colors.white,
+      onError: AppColors.white,
+      surface: AppColors.white,
       onSurface: AppColors.textPrimary,
       onSurfaceVariant: AppColors.textMuted,
       outline: AppColors.textFaint,
@@ -66,7 +66,7 @@ class AppTheme {
       textTheme: textTheme,
       primaryTextTheme: textTheme,
       splashColor: AppColors.primary.withAlpha(20),
-      highlightColor: Colors.transparent,
+      highlightColor: AppColors.transparent,
       dividerColor: AppColors.divider,
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
@@ -74,8 +74,8 @@ class AppTheme {
         space: 1,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
+        surfaceTintColor: AppColors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
@@ -116,9 +116,9 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.white,
           disabledBackgroundColor: AppColors.primary.withAlpha(102),
-          disabledForegroundColor: Colors.white,
+          disabledForegroundColor: AppColors.white,
           elevation: 0,
           minimumSize: const Size(double.infinity, AppSizes.buttonHeight),
           shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
@@ -152,18 +152,18 @@ class AppTheme {
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.primary
-              : Colors.transparent,
+              : AppColors.transparent,
         ),
-        checkColor: WidgetStateProperty.all(Colors.white),
+        checkColor: WidgetStateProperty.all(AppColors.white),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.all(Colors.white),
+        thumbColor: WidgetStateProperty.all(AppColors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.primary
               : AppColors.textFaint,
         ),
-        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+        trackOutlineColor: WidgetStateProperty.all(AppColors.transparent),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primary,
@@ -171,13 +171,21 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.textPrimary,
-        contentTextStyle: AppTypography.body.copyWith(color: Colors.white),
+        backgroundColor: AppColors.transparent,
+        elevation: 0,
+        contentTextStyle: AppTypography.body.copyWith(
+          color: AppColors.textPrimary,
+        ),
         shape: RoundedRectangleBorder(borderRadius: AppRadius.input),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.white,
+        surfaceTintColor: AppColors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.bgCream,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppColors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.card),

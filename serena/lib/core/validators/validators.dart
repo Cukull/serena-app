@@ -17,6 +17,23 @@ abstract class AppValidators {
     return null;
   }
 
+  static String? loginPassword(String? v) {
+    if (v == null || v.isEmpty) return 'Password wajib diisi';
+    if (v.length < 6) return 'Password minimal 6 karakter';
+    return null;
+  }
+
   static String? Function(String?) confirmPassword(String? Function() other) =>
-      (v) => v == other() ? null : 'Password tidak cocok';
+      (v) {
+        if (v == null || v.isEmpty) return 'Konfirmasi password wajib diisi';
+        return v == other() ? null : 'Password tidak cocok';
+      };
+
+  static String? phone(String? v) {
+    final raw = v?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    final cleaned = raw.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+    final re = RegExp(r'^(\+62|62|0)8[1-9][0-9]{6,11}$');
+    return re.hasMatch(cleaned) ? null : 'Format nomor telepon tidak valid';
+  }
 }

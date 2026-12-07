@@ -3,9 +3,9 @@ import 'package:get/get.dart';
 
 import 'package:serena/app/app_routes.dart';
 import 'package:serena/controllers/auth_controller.dart';
+import 'package:serena/core/widgets/app_feedback.dart';
 
 class LoginController extends GetxController {
-  final formKey = GlobalKey<FormState>();
   final emailC = TextEditingController();
   final passC = TextEditingController();
 
@@ -22,11 +22,11 @@ class LoginController extends GetxController {
   String? validatePassword(String v) =>
       v.length >= 6 ? null : 'Minimal 6 karakter';
 
-  Future<void> submit() async {
+  Future<void> submit([GlobalKey<FormState>? formKey]) async {
     if (isLoading.value) return;
 
     autoValidate.value = true;
-    if (!(formKey.currentState?.validate() ?? false)) return;
+    if (formKey != null && !(formKey.currentState?.validate() ?? false)) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
     isLoading.value = true;
@@ -34,7 +34,7 @@ class LoginController extends GetxController {
       await auth.login(email: emailC.text.trim(), password: passC.text);
       final err = auth.errorMessage.value;
       if (err != null && err.isNotEmpty) {
-        Get.snackbar('Login gagal', err);
+        AppSnackbar.error(err, title: 'Login gagal');
       }
     } finally {
       isLoading.value = false;
@@ -42,7 +42,10 @@ class LoginController extends GetxController {
   }
 
   Future<void> signInWithGoogle() async {
-    Get.snackbar('Belum tersedia', 'Login dengan Google belum diaktifkan.');
+    AppSnackbar.info(
+      'Login dengan Google belum diaktifkan.',
+      title: 'Belum tersedia',
+    );
   }
 
   void goToSignUp() => Get.toNamed<void>(Routes.register);

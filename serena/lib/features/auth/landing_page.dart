@@ -1,15 +1,17 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:serena/app/app_assets.dart';
 import 'package:serena/app/app_routes.dart';
 import 'package:serena/app/splash_gate.dart' show SplashGate;
 import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/core/theme/app_typography.dart';
-import 'package:serena/core/widgets/app_fill_button.dart';
-import 'package:serena/core/widgets/app_gradient_background.dart';
+import 'package:serena/core/widgets/app_terms_sheet.dart';
+import 'package:serena/core/widgets/app_ui.dart';
 
 /// Onboarding 3 slide (jadwal → fokus → tugas) + slider "Geser untuk Mulai".
 /// Hanya tampil pada buka pertama kali; splash brand ada di [SplashGate].
@@ -28,9 +30,9 @@ class _LandingPageState extends State<LandingPage> {
       body: 'Susun jadwal kuliah, agenda harian, dan tenggat waktu secara rapi '
           'agar alur belajarmu lebih terencana dan tenang.',
       art: AppAssets.onboardSchedule,
-      badgeBg: Color(0xFFE0F5FE),
-      badgeFg: Color(0xFF0284C7),
-      badgeBorder: Color(0xFFBAE6FD),
+      badgeBg: AppColors.skyIce,
+      badgeFg: AppColors.sky600,
+      badgeBorder: AppColors.sky200,
     ),
     _SlideSpec(
       badge: 'SESI FOKUS',
@@ -38,9 +40,9 @@ class _LandingPageState extends State<LandingPage> {
       body: 'Gunakan timer Pomodoro untuk menyelesaikan tugas kuliah dengan '
           'ritme teratur: 25 menit fokus penuh, 5 menit jeda istirahat.',
       art: AppAssets.onboardFocus,
-      badgeBg: Color(0xFFEEF2FF),
-      badgeFg: Color(0xFF4F46E5),
-      badgeBorder: Color(0xFFE0E7FF),
+      badgeBg: AppColors.indigo50,
+      badgeFg: AppColors.indigo600,
+      badgeBorder: AppColors.indigo100,
     ),
     _SlideSpec(
       badge: 'KELOLA TUGAS & STATISTIK',
@@ -49,9 +51,9 @@ class _LandingPageState extends State<LandingPage> {
           'Catat setiap tugas kuliah, prioritaskan yang mendesak, dan evaluasi '
           'capaian produktivitas belajarmu setiap minggu.',
       art: AppAssets.onboardTasks,
-      badgeBg: Color(0xFFECFDF5),
-      badgeFg: Color(0xFF059669),
-      badgeBorder: Color(0xFFA7F3D0),
+      badgeBg: AppColors.emerald50,
+      badgeFg: AppColors.emeraldDark,
+      badgeBorder: AppColors.emerald200,
     ),
   ];
 
@@ -75,14 +77,14 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   void _start() {
+    GetStorage().write('onboarding_seen', true);
     Get.toNamed<void>(Routes.login);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AppGradientBackground(
-        gradient: AppColors.webPageBg,
+      body: SerenaBackground(
         child: SafeArea(
           child: Column(
             children: [
@@ -92,14 +94,27 @@ class _LandingPageState extends State<LandingPage> {
                   alignment: Alignment.centerRight,
                   child: Padding(
                     padding: const EdgeInsets.only(right: 16),
-                    child: TextButton(
-                      onPressed: _start,
-                      child: Text(
-                        'Lewati',
-                        style: AppTypography.body.copyWith(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
+                    child: GestureDetector(
+                      onTap: _start,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.white.withValues(alpha: 0.75),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                        child: Text(
+                          'Lewati',
+                          style: AppTypography.body.copyWith(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
                     ),
@@ -247,7 +262,8 @@ class _InfoSlide extends StatelessWidget {
           Text(
             spec.headline,
             textAlign: TextAlign.center,
-            style: AppTypography.serif(21).copyWith(
+            style: AppTypography.h2.copyWith(
+              fontSize: 21,
               fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
               letterSpacing: -0.3,
@@ -278,7 +294,7 @@ class _InfoSlide extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 3.5),
                 decoration: BoxDecoration(
                   gradient: active ? AppColors.webPrimary : null,
-                  color: active ? null : const Color(0xFFD1D5DB),
+                  color: active ? null : AppColors.gray300,
                   borderRadius: BorderRadius.circular(999),
                 ),
               );
@@ -286,13 +302,40 @@ class _InfoSlide extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           if (!_last)
-            AppFillButton(
-              label: 'Lanjut',
-              onPressed: onNext,
-              trailing: const Icon(
-                LucideIcons.arrowRight,
-                size: 18,
-                color: Colors.white,
+            GestureDetector(
+              onTap: onNext,
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  gradient: AppColors.webPrimary,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.purple35,
+                      blurRadius: 24,
+                      offset: Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Lanjut',
+                      style: AppTypography.button.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      LucideIcons.arrowRight,
+                      size: 18,
+                      color: AppColors.white,
+                    ),
+                  ],
+                ),
               ),
             )
           else ...[
@@ -308,14 +351,20 @@ class _InfoSlide extends StatelessWidget {
             _SwipeToStart(onCompleted: onNext),
             const SizedBox(height: 12),
             Text.rich(
-              const TextSpan(
+              TextSpan(
                 text: 'Dengan melanjutkan, kamu menyetujui ',
                 children: [
                   TextSpan(
                     text: 'Syarat & Privasi',
-                    style: TextStyle(color: AppColors.primary),
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                    ),
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = () => showTermsPrivacySheet(context),
                   ),
-                  TextSpan(text: ' Serena.'),
+                  const TextSpan(text: ' Serena.'),
                 ],
               ),
               textAlign: TextAlign.center,
@@ -387,12 +436,12 @@ class _SwipeToStartState extends State<_SwipeToStart>
             child: Container(
               height: _trackHeight,
               decoration: BoxDecoration(
-                color: const Color(0xD9FFFFFF),
+                color: AppColors.white85,
                 borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: const Color(0xE6E1E6F5), width: 1.5),
+                border: Border.all(color: AppColors.divider90, width: 1.5),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x143C4682),
+                    color: AppColors.cardShadow,
                     blurRadius: 18,
                     offset: Offset(0, 6),
                   ),
@@ -429,7 +478,7 @@ class _SwipeToStartState extends State<_SwipeToStart>
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Color(0x668B6CF0),
+                            color: AppColors.purple40,
                             blurRadius: 14,
                             offset: Offset(0, 4),
                           ),
@@ -438,7 +487,7 @@ class _SwipeToStartState extends State<_SwipeToStart>
                       child: const Icon(
                         LucideIcons.arrowRight,
                         size: 20,
-                        color: Colors.white,
+                        color: AppColors.white,
                       ),
                     ),
                   ),

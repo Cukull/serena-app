@@ -33,17 +33,16 @@ class StatCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 132,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+        constraints: const BoxConstraints(minHeight: 132),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.glassBorderCard),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x123C4682),
-              blurRadius: 14,
-              offset: Offset(0, 4),
+              color: AppColors.rgbaIndigo08,
+              blurRadius: 18,
+              offset: Offset(0, 6),
             ),
           ],
         ),
@@ -65,15 +64,17 @@ class StatCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              value,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.statBig.copyWith(
-                color: valueColor,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: AppTypography.statBig.copyWith(
+                  color: valueColor,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SizedBox(height: 3),
@@ -83,9 +84,9 @@ class StatCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.subtitle.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMuted,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textPrimary,
               ),
             ),
           ],

@@ -31,7 +31,7 @@ class AgendaItem extends StatelessWidget {
           border: Border.all(color: AppColors.glassBorderCard),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x0F3C4682),
+              color: AppColors.shadowIndigo06,
               blurRadius: 10,
               offset: Offset(0, 3),
             ),

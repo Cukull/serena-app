@@ -8,30 +8,69 @@ import 'package:serena/controllers/focus_controller.dart';
 import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/core/theme/app_typography.dart';
 import 'package:serena/core/widgets/app_ui.dart';
-import 'package:serena/models/focus_session.dart';
+import 'package:serena/core/widgets/serena_focus_hero_banner.dart';
+import 'package:serena/services/soundscape_service.dart';
 
 class FocusPage extends StatelessWidget {
   const FocusPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final focus = Get.find<FocusController>();
+
     return SerenaBackground(
       child: SafeArea(
         bottom: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
           children: [
-            Text('Sesi Fokus 🎯', style: AppTypography.h2),
+            Text(
+              'Sesi Fokus 🎯',
+              style: AppTypography.h1.copyWith(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: AppColors.textPrimary,
+              ),
+            ),
             const SizedBox(height: 4),
             Text(
-              'Pilih mode sesuai kebutuhanmu.',
-              style: AppTypography.subtitle,
+              'Pilih teknik fokus untuk memaksimalkan belajarmu.',
+              style: AppTypography.subtitle.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w400,
+                color: AppColors.textMuted,
+              ),
             ),
-            const SizedBox(height: 20),
-            // Active focus card (same style as home hero but larger)
+            const SizedBox(height: 16),
             const _ActiveFocusCard(),
-            const SizedBox(height: 24),
-            // Mode cards
+            const SizedBox(height: 14),
+            Obx(() {
+              final track = focus.selectedSoundscape.value;
+              final shield = focus.focusShieldEnabled.value;
+              return Row(
+                children: [
+                  Expanded(
+                    child: _QuickStatusPill(
+                      icon: LucideIcons.headphones,
+                      label: 'Soundscape: ${track.label}',
+                      active: track != SoundscapeTrack.off,
+                      onTap: () => Get.toNamed<void>(Routes.pomodoro),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickStatusPill(
+                      icon: LucideIcons.shieldCheck,
+                      label: shield ? 'Shield: Aktif' : 'Shield: Nonaktif',
+                      active: shield,
+                      onTap: () => focus.toggleFocusShield(!shield),
+                    ),
+                  ),
+                ],
+              );
+            }),
+            const SizedBox(height: 22),
             Text('Pilih Mode', style: AppTypography.cardTitle),
             const SizedBox(height: 12),
             _ModeCard(
@@ -46,10 +85,10 @@ class FocusPage extends StatelessWidget {
             _ModeCard(
               icon: LucideIcons.brain,
               title: 'Deep Focus',
-              subtitle: 'Durasi bebas, tanpa interupsi',
+              subtitle: 'Durasi panjang, tanpa interupsi',
               description: 'Untuk tugas besar yang butuh konsentrasi penuh',
               gradient: const LinearGradient(
-                colors: [Color(0xFF5B8DEF), Color(0xFF2BAE8E)],
+                colors: [AppColors.heroBlue, AppColors.accent],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -59,17 +98,16 @@ class FocusPage extends StatelessWidget {
             _ModeCard(
               icon: LucideIcons.shield,
               title: 'Exam Mode',
-              subtitle: '90 menit sesi panjang',
-              description: 'Mode ujian dengan blokir gangguan maksimal',
+              subtitle: '90 menit sesi panjang · Focus Shield',
+              description: 'Mode ujian dengan perlindungan distraksi maksimal',
               gradient: const LinearGradient(
-                colors: [Color(0xFFE5646B), Color(0xFFFFB88C)],
+                colors: [AppColors.danger, AppColors.avatarPeach],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               onTap: () => Get.toNamed<void>(Routes.examMode),
             ),
             const SizedBox(height: 20),
-            // History button
             GestureDetector(
               onTap: () => Get.toNamed<void>(Routes.focusHistory),
               child: Container(
@@ -82,9 +120,13 @@ class FocusPage extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(LucideIcons.history, size: 18, color: AppColors.textMuted),
+                    const Icon(
+                      LucideIcons.barChart3,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 8),
-                    Text('Riwayat Fokus', style: AppTypography.buttonSecondary),
+                    Text('Laporan Fokus', style: AppTypography.buttonSecondary),
                     const SizedBox(width: 6),
                     const Icon(
                       Icons.chevron_right_rounded,
@@ -102,7 +144,56 @@ class FocusPage extends StatelessWidget {
   }
 }
 
-// ── Active Focus Card ─────────────────────────────────────────────────────────
+class _QuickStatusPill extends StatelessWidget {
+  const _QuickStatusPill({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: active ? AppColors.primaryTint : AppColors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: active ? AppColors.primary : AppColors.divider,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: active ? AppColors.primaryDark : AppColors.textMuted,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: active ? AppColors.primaryDark : AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _ActiveFocusCard extends StatelessWidget {
   const _ActiveFocusCard();
@@ -113,164 +204,53 @@ class _ActiveFocusCard extends StatelessWidget {
     return Obx(() {
       final isRunning = focus.phase.value == FocusPhase.running;
       final isPaused = focus.phase.value == FocusPhase.paused;
-      final isActive = isRunning || isPaused;
+      final isBreak = focus.phase.value == FocusPhase.breakTime;
+      final isActive = isRunning || isPaused || isBreak;
+      final taskTitle = focus.activeTask.value?.title;
 
-      return Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF5BA8F5), Color(0xFF7C6BF0), Color(0xFF2BAE8E)],
-            stops: [0, 0.55, 1],
-          ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withAlpha(80),
-              blurRadius: 24,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  isRunning
-                      ? 'Sedang Fokus 🔥'
-                      : isPaused
-                          ? 'Dijeda ⏸️'
-                          : 'Siap Memulai ⚡',
-                  style: AppTypography.label.copyWith(color: Colors.white),
-                ),
-                const Spacer(),
-                if (isActive)
-                  Text(
-                    focus.mode.value.label,
-                    style: AppTypography.caption.copyWith(
-                      color: Colors.white.withAlpha(200),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              isActive ? focus.formattedRemaining : '25:00',
-              style: AppTypography.h1.copyWith(
-                color: Colors.white,
-                fontSize: 48,
-                letterSpacing: 3,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              isActive
-                  ? '${(focus.progress * 100).toStringAsFixed(0)}% selesai'
-                  : 'Pilih mode dan mulai sesi',
-              style: AppTypography.body.copyWith(
-                color: Colors.white.withAlpha(200),
-              ),
-            ),
-            if (isActive) ...[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: focus.progress,
-                  minHeight: 4,
-                  backgroundColor: Colors.white.withAlpha(50),
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: isRunning ? focus.pause : focus.resume,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withAlpha(30),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white.withAlpha(60)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              isRunning ? LucideIcons.pause : LucideIcons.play,
-                              size: 18,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isRunning ? 'Jeda' : 'Lanjutkan',
-                              style: AppTypography.button,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () async => focus.cancel(),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withAlpha(20),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        LucideIcons.x,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              const SizedBox(height: 14),
-              GestureDetector(
-                onTap: () => focus.start(FocusMode.pomodoro, 25),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(30),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white.withAlpha(60)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        LucideIcons.play,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 8),
-                      Text('Mulai Sesi', style: AppTypography.button),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+      final statusLabel = isBreak
+          ? 'Waktu istirahat ☕'
+          : isRunning
+              ? (taskTitle != null
+                  ? 'Sedang fokus · $taskTitle'
+                  : 'Sedang fokus')
+              : isPaused
+                  ? 'Sesi terjeda'
+                  : 'Pomodoro 25/5';
+
+      final ctaLabel = isBreak
+          ? 'Lewati Istirahat'
+          : isRunning
+              ? 'Jeda Fokus'
+              : isPaused
+                  ? 'Lanjutkan'
+                  : 'Mulai Sesi';
+
+      void handleAction() {
+        if (isBreak) {
+          focus.skipBreak();
+        } else if (isRunning) {
+          focus.pause();
+        } else if (isPaused) {
+          focus.resume();
+        } else {
+          Get.toNamed<void>(Routes.pomodoro);
+        }
+      }
+
+      return SerenaFocusHeroBanner(
+        statusLabel: statusLabel,
+        timerDigits: isActive ? focus.formattedRemaining : '25:00',
+        ctaLabel: ctaLabel,
+        isRunning: isRunning,
+        isPaused: isPaused,
+        onIconTap: handleAction,
+        onCtaTap:
+            isActive ? () => Get.toNamed<void>(Routes.pomodoro) : handleAction,
       );
     });
   }
 }
-
-// ── Mode Card ─────────────────────────────────────────────────────────────────
 
 class _ModeCard extends StatelessWidget {
   const _ModeCard({
@@ -300,7 +280,7 @@ class _ModeCard extends StatelessWidget {
           border: Border.all(color: AppColors.glassBorderCard),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x123C4682),
+              color: AppColors.shadowIndigo07,
               blurRadius: 14,
               offset: Offset(0, 4),
             ),
@@ -319,7 +299,7 @@ class _ModeCard extends StatelessWidget {
                   bottomLeft: Radius.circular(20),
                 ),
               ),
-              child: Icon(icon, size: 28, color: Colors.white),
+              child: Icon(icon, size: 28, color: AppColors.white),
             ),
             const SizedBox(width: 16),
             Expanded(

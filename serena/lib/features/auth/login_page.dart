@@ -8,10 +8,11 @@ import 'package:serena/app/app_routes.dart';
 import 'package:serena/controllers/auth_controller.dart';
 import 'package:serena/core/theme/app_colors.dart';
 import 'package:serena/core/theme/app_typography.dart';
+import 'package:serena/core/validators/validators.dart';
 import 'package:serena/core/widgets/app_auth_brand.dart';
 import 'package:serena/core/widgets/app_fill_button.dart';
-import 'package:serena/core/widgets/app_gradient_background.dart';
 import 'package:serena/core/widgets/app_pill_field.dart';
+import 'package:serena/core/widgets/app_ui.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -25,7 +26,6 @@ class _LoginPageState extends State<LoginPage> {
   late final TextEditingController _emailC;
   late final TextEditingController _passC;
 
-  bool _isLoading = false;
   bool _autoValidate = false;
 
   AuthController get _auth => Get.find<AuthController>();
@@ -44,32 +44,30 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  String? _validateEmail(String v) =>
-      GetUtils.isEmail(v.trim()) ? null : 'Email tidak valid';
-
-  String? _validatePassword(String v) =>
-      v.length >= 6 ? null : 'Minimal 6 karakter';
-
   Future<void> _submit() async {
-    if (_isLoading) return;
+    if (_auth.isLoading.value) return;
     setState(() => _autoValidate = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _isLoading = true);
-    try {
-      await _auth.login(email: _emailC.text.trim(), password: _passC.text);
-      final err = _auth.errorMessage.value;
-      if (err != null && err.isNotEmpty) {
-        Get.snackbar('Login gagal', err);
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+    await _auth.login(email: _emailC.text.trim(), password: _passC.text);
+    final err = _auth.errorMessage.value;
+    if (err != null && err.isNotEmpty) {
+      AppSnackbar.error(err, title: 'Login gagal', context: context);
     }
   }
 
-  void _signInWithGoogle() {
-    Get.snackbar('Belum tersedia', 'Login dengan Google belum diaktifkan.');
+  Future<void> _signInWithGoogle() async {
+    if (_auth.isLoading.value) return;
+    await _auth.signInWithGoogle();
+    final err = _auth.errorMessage.value;
+    if (err != null && err.isNotEmpty) {
+      AppSnackbar.error(
+        err,
+        title: 'Login Google',
+        context: mounted ? context : null,
+      );
+    }
   }
 
   void _goToSignUp() {
@@ -95,8 +93,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AppGradientBackground(
-        gradient: AppColors.webPageBg,
+      body: SerenaBackground(
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -121,7 +118,16 @@ class _LoginPageState extends State<LoginPage> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            AuthBrandHeader(onTap: () => Get.back<void>()),
+                            AuthBrandHeader(
+                              showTagline: true,
+                              onTap: () {
+                                if (Navigator.of(context).canPop()) {
+                                  Get.back<void>();
+                                } else {
+                                  Get.offNamed<void>(Routes.landing);
+                                }
+                              },
+                            ),
                             const SizedBox(height: 14),
                             Center(
                               child: SvgPicture.asset(
@@ -163,7 +169,7 @@ class _LoginPageState extends State<LoginPage> {
                             AppPillField(
                               controller: _emailC,
                               hint: 'nama@student.edu',
-                              validator: (v) => _validateEmail(v ?? ''),
+                              validator: AppValidators.email,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               autofillHints: const [AutofillHints.email],
@@ -171,10 +177,10 @@ class _LoginPageState extends State<LoginPage> {
                             const SizedBox(height: 14),
                             AppPillField(
                               controller: _passC,
-                              hint: 'Kata sandi',
+                              hint: '••••••••',
                               icon: LucideIcons.lock,
                               obscure: true,
-                              validator: (v) => _validatePassword(v ?? ''),
+                              validator: AppValidators.loginPassword,
                               textInputAction: TextInputAction.done,
                               autofillHints: const [AutofillHints.password],
                               onSubmitted: (_) => _submit(),
@@ -194,37 +200,43 @@ class _LoginPageState extends State<LoginPage> {
                                     'Lupa Kata Sandi?',
                                     style: AppTypography.body.copyWith(
                                       fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.heroBlue,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                             const SizedBox(height: 14),
-                            AppFillButton(
-                              label: 'Masuk',
-                              onPressed: _submit,
-                              isLoading: _isLoading,
-                              leading: const Icon(
-                                LucideIcons.arrowRight,
-                                size: 18,
-                                color: Colors.white,
+                            Obx(
+                              () => AppFillButton(
+                                label: 'Masuk',
+                                onPressed: _submit,
+                                isLoading: _auth.isLoading.value,
+                                leading: const Icon(
+                                  LucideIcons.arrowRight,
+                                  size: 18,
+                                  color: AppColors.white,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),
                             Row(
                               children: [
                                 _divider,
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                  ),
-                                  child: Text(
-                                    'atau lanjutkan dengan',
-                                    style: AppTypography.caption.copyWith(
-                                      color: AppColors.textFaint,
-                                      fontSize: 12,
+                                Flexible(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
+                                    child: Text(
+                                      'atau lanjutkan dengan',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.caption.copyWith(
+                                        color: AppColors.textFaint,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -261,7 +273,9 @@ class _LoginPageState extends State<LoginPage> {
                                     style: AppTypography.body.copyWith(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
+                                      color: AppColors.heroBlue,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: AppColors.heroBlue,
                                     ),
                                   ),
                                 ),
@@ -288,10 +302,10 @@ class _SocialProof extends StatelessWidget {
   const _SocialProof();
 
   static const _people = [
-    ('S', Color(0xFFDBEAFE), Color(0xFF2563EB)),
-    ('A', Color(0xFFEDE9FE), Color(0xFF7C3AED)),
-    ('R', Color(0xFFD1FAE5), Color(0xFF059669)),
-    ('M', Color(0xFFFEF3C7), Color(0xFFB45309)),
+    ('S', AppColors.warning, AppColors.white),
+    ('A', AppColors.violet500, AppColors.white),
+    ('R', AppColors.emerald, AppColors.white),
+    ('M', AppColors.pink500, AppColors.white),
   ];
 
   @override
@@ -300,7 +314,7 @@ class _SocialProof extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         SizedBox(
-          width: 70,
+          width: 72,
           height: 24,
           child: Stack(
             children: [
@@ -308,19 +322,20 @@ class _SocialProof extends StatelessWidget {
                 Positioned(
                   left: i * 16,
                   child: Container(
-                    width: 24,
-                    height: 24,
+                    width: 22,
+                    height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: _people[i].$2,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      border: Border.all(color: AppColors.white, width: 2),
                     ),
                     child: Text(
                       _people[i].$1,
                       style: AppTypography.avatarInitial.copyWith(
                         color: _people[i].$3,
                         fontSize: 9,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),

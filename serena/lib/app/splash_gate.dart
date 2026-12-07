@@ -92,16 +92,16 @@ class _SplashView extends StatelessWidget {
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0x4063C7F7), Color(0x408B7CF8)],
+                      colors: [AppColors.cyan25, AppColors.violet25],
                     ),
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: const Color(0x7363C7F7),
+                      color: AppColors.orbBlueTop,
                       width: 1.5,
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x3D5B8DEF),
+                        color: AppColors.heroBlue24,
                         blurRadius: 40,
                         offset: Offset(0, 18),
                       ),
@@ -129,9 +129,9 @@ class _SplashView extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0x1F5B8DEF),
+                    color: AppColors.heroBlue12,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0x385B8DEF)),
+                    border: Border.all(color: AppColors.heroBlue22),
                   ),
                   child: Text(
                     'BALANCE YOUR MIND, STUDY & LIFE',
@@ -139,7 +139,7 @@ class _SplashView extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 2.5,
-                      color: const Color(0xFF5B8DEF),
+                      color: AppColors.heroBlue,
                     ),
                   ),
                 ),
@@ -167,7 +167,7 @@ class _SplashView extends StatelessWidget {
                       height: 7,
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: const BoxDecoration(
-                        color: Color(0xFFA5B4FC),
+                        color: AppColors.indigo300,
                         shape: BoxShape.circle,
                       ),
                     )
